@@ -368,7 +368,7 @@ abio_proj[, names(abio_proj) := lapply(.SD, function(x) {
 })]
 
 # Regio: westelijk veenweidegebied vs. noordoosten (zie bepaal_regio() in functions_veest.R)
-abio_proj[, regio := bepaal_regio(waterschap)]
+abio_proj[, regio := bepaal_regio(Gebiedsnaam)]
 
 # 5. indices berekenen -------------------------------
 # Hulpfunctie: rowMeans maar NA als alle waarden in een rij NA zijn

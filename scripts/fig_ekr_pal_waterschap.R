@@ -30,7 +30,7 @@ ekr_pal <- abio_proj[
   MeenemenDataAnalyse_totaal == "ja" &
     !is.na(`P-AL mg p2o5/100g_SB`) & `P-AL mg p2o5/100g_SB` > 0 &
     !is.na(EKR_score) & !is.na(waterschap),
-  .(SlootID_kort, waterschap, pal = `P-AL mg p2o5/100g_SB`, ekr = EKR_score)
+  .(SlootID, SlootID_kort, Gebiedsnaam, waterschap, pal = `P-AL mg p2o5/100g_SB`, ekr = EKR_score)
 ]
 
 # Vaste kleur per waterschap (grootste groepen de sterkste kleuren,
@@ -148,12 +148,10 @@ ggsave(
 # Figuur 3: regio's (westelijk veenweidegebied vs. noordoosten) ---------------
 # Eén log-fit over alle sloten (zelfde model als figuur 1), punten gekleurd per
 # regio. Regio-indeling: bepaal_regio() in scripts/functions/functions_veest.R.
-ekr_pal[, regio := bepaal_regio(waterschap)]
-n_regio <- ekr_pal[, .N, keyby = regio]
-labels_regio <- setNames(
-  sprintf("%s (n = %d)", n_regio$regio, n_regio$N),
-  as.character(n_regio$regio)
-)
+ekr_pal[, regio := bepaal_regio(Gebiedsnaam)]
+controleer_aantallen(ekr_pal, "scripts/fig_ekr_pal_waterschap.R", "ekr_pal_regio.png",
+                     subset_reden = "sloten met P-AL slib > 0 en EKR-score watervegetatie")
+labels_regio <- label_regio_n(ekr_pal$regio, ekr_pal$SlootID, eenheid = "sloten")
 
 p_ekr_pal_regio <- ggplot(ekr_pal, aes(x = pal, y = ekr)) +
   geom_smooth(
@@ -179,10 +177,7 @@ p_ekr_pal_regio <- ggplot(ekr_pal, aes(x = pal, y = ekr)) +
     y = "EKR-score watervegetatie"
   ) +
   guides(fill = guide_legend(override.aes = list(size = 3.5, alpha = 1))) +
-  theme_fig +
+  NMI.Themes::theme_NMI(base_size = 12) +
   theme(legend.position = "bottom")
 
-ggsave(
-  file.path(uit_dir, "ekr_pal_regio.png"), p_ekr_pal_regio,
-  width = 18, height = 13, units = "cm", dpi = 300, bg = "white"
-)
+bewaar_figuur(p_ekr_pal_regio, file.path(uit_dir, "ekr_pal_regio.png"), width = 18, height = 13)

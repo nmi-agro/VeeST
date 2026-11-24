@@ -3,8 +3,9 @@
 importGPS <- function(inputdir = paste0(workspace,"./GPS")){
   # load all results from aquo kit from input dir
   gps <- list.files(path= paste0(inputdir), pattern=".dxf", full.names =  T)
-  names <- gsub(paste0(inputdir,'/'), "", gps)
-  names <- gsub(paste0('.dxf'), "", names)
+  # basename() i.p.v. gsub() op het pad: een pad met backslashes (bv. uit
+  # NMI-SITE) werkt als regex niet en liet dan het hele pad in de naam staan
+  names <- sub("\\.dxf$", "", basename(gps))
   dt.names <- data.table(ID = 1:length(names), name = names)
   gps <- lapply(gps, st_read, as_tibble = FALSE, stringsAsFactors = TRUE)
   gps <- rbindlist(gps, fill =T, use.names = T, idcol = "ID")
@@ -17,8 +18,7 @@ importGPS <- function(inputdir = paste0(workspace,"./GPS")){
 importGPS2 <- function(inputdir = paste0(workspace,"./GPS"), gpsid = 36){
   # load all results from aquo kit from input dir
   gps2 <- list.files(path= paste0(inputdir), pattern=".csv", full.names =  T)
-  names <- gsub(paste0(inputdir,'/'), "", gps2)
-  names <- gsub(paste0('.csv'), "", names)
+  names <- sub("\\.csv$", "", basename(gps2))  # basename(): zie importGPS()
   dt.names <- data.table(ID = 1:length(names), name = names)
   gps2 <- lapply(gps2, fread, stringsAsFactors = FALSE)
   gps2 <- rbindlist(gps2, fill =T, use.names = T, idcol = "ID")
@@ -47,8 +47,7 @@ importPen <- function(inputdir = paste0(workspace,"./Penetrometer")){
   pen <- list.files(path= paste0(inputdir), pattern=".TXT", full.names =  T)
   
   # include filesname
-  names <- gsub(paste0(inputdir,'/'), "", pen)
-  names <- gsub(paste0('.TXT'), "", names)
+  names <- sub("\\.TXT$", "", basename(pen))  # basename(): zie importGPS()
   dt.names <- data.table(ID = 1:length(names), name = names)
   # include metadata
   penheader <- lapply(pen, fread, sep=';', nrows = 13)
@@ -91,8 +90,7 @@ importPen2 <- function(inputdir = paste0(workspace,"./Penetrometer")){
   pen <- list.files(path= paste0(inputdir), pattern=".txt", full.names =  T)
   
   # include filesname
-  names <- gsub(paste0(inputdir,'/'), "", pen)
-  names <- gsub(paste0('.txt'), "", names)
+  names <- sub("\\.txt$", "", basename(pen))  # basename(): zie importGPS()
   dt.names <- data.table(ID = 1:length(names), name = names)
   # include metadata
   penheader <- lapply(pen, fread, sep=';', nrows = 13)
@@ -502,26 +500,214 @@ bereken_methaanrisico <- function(redox_slib, waterdiepte, subm_perc,
 }
 
 ## Regio-indeling ----------------------------------------------------------------
-#' Deel waterschappen in naar regio: westelijk veenweidegebied of noordoosten
+# Eén centrale indeling gebied -> regio voor ALLE rapportscripts (vastgesteld
+# 20-11-2026). WP1: 193 sloten in 35 gebieden; west = 28 gebieden / 150 sloten
+# (inclusief Eemland), noordoost = 7 gebieden / 43 sloten. Spaarnwoude telt als
+# twee gebieden, GWV_DR (Polder Demmerik, Groot Wilnis-Vinkv. midden en zuid)
+# als drie. De publicaties (R/publicaties) hebben een eigen indeling (Eemland
+# oost) en gebruiken deze lookup niet.
+
+#' Niveaus van de regio-factor
+regio_niveaus <- c("West", "Noordoost")
+
+#' Lookup gebied -> regio
 #'
-#' Noordoosten = Wetterskip Fryslân en Drents Overijsselse Delta (WDOD); alle
-#' overige VeeST-waterschappen (AGV, HHNK, Rijnland, HDSR, HHSK, HDL en WVV)
-#' vallen onder het westelijk veenweidegebied. Let op: WVV (Eemland) is
-#' hiermee als westelijk ingedeeld; pas `noordoost` aan als dat anders moet.
+#' data.table met één rij per `Gebiedsnaam` (zoals in `abio_proj`) en de regio.
+#' Alle 35 gebiedsnamen staan erin, ook de gebieden die alleen in WP2 zitten
+#' (Bloemerdalergouw, Spaarnwoude - NZK boezem).
+regio_lookup <- data.table::data.table(
+  Gebiedsnaam = c(
+    # noordoost (Wetterskip Fryslân en WDOD)
+    "Blesdijke (Nijkspolder)", "Hegewarren", "Idzega", "Mastenbroek",
+    "Olde Maten", "Poppenhuizen", "Staphorsterveld",
+    # west (inclusief Eemland)
+    "Aarlanderveen", "Akkerdijkse polder", "Assendelft", "Bloemerdalergouw",
+    "de Tol", "Eemland", "Eilandspolder", "Groot Wilnis-Vinkv. (midden)",
+    "Groot Wilnis-Vinkv. (zuid)", "Krimpenerwaard", "Krimpenerwaard -Nesse",
+    "Landgoed Guntherstein", "Lange Weide", "Mijnden", "Polder Demmerik",
+    "Polder Holland sticht west", "Polder Westzaan", "Reservaat Demmerik",
+    "Ronde Hoep", "Spaarnwoude - NZK boezem", "Spaarnwoude - VB",
+    "Stein Noord", "Stein Zuid", "Uithoornse polder", "Wormer- en Jisperveld",
+    "Zeevang", "Zegveld", "Zuiderveen"
+  ),
+  regio = factor(c(rep("Noordoost", 7), rep("West", 28)), levels = regio_niveaus)
+)
+
+#' Deel gebieden in naar regio (west of noordoost)
 #'
-#' @param waterschap Character- of factorvector met waterschapscodes zoals in
-#'   `abio_proj$waterschap`.
-#' @param noordoost Waterschapscodes die tot het noordoosten horen.
-#' @return Factor met niveaus "Westelijk veenweidegebied" en "Noordoosten";
-#'   NA als het waterschap onbekend is.
+#' Gebruikt `regio_lookup`. Stopt bij een onbekende gebiedsnaam, zodat een
+#' nieuwe of anders gespelde naam niet ongemerkt in een regio terechtkomt.
+#'
+#' @param gebied Character- of factorvector met gebiedsnamen zoals in
+#'   `abio_proj$Gebiedsnaam`.
+#' @return Factor met niveaus "West" en "Noordoost"; NA als `gebied` NA is.
 #' @examples
-#' bepaal_regio(c("AGV", "Fryslân", NA))
-bepaal_regio <- function(waterschap, noordoost = c("Fryslân", "WDOD")) {
-  waterschap <- as.character(waterschap)
-  regio <- ifelse(is.na(waterschap), NA_character_,
-                  ifelse(waterschap %in% noordoost, "Noordoosten", "Westelijk veenweidegebied"))
-  factor(regio, levels = c("Westelijk veenweidegebied", "Noordoosten"))
+#' bepaal_regio(c("Eemland", "Idzega", NA))
+bepaal_regio <- function(gebied) {
+  gebied <- as.character(gebied)
+  onbekend <- setdiff(unique(gebied[!is.na(gebied)]), regio_lookup$Gebiedsnaam)
+  if (length(onbekend) > 0) {
+    stop("bepaal_regio(): gebied(en) niet in regio_lookup: ", paste(onbekend, collapse = ", "),
+         ". Geef een Gebiedsnaam mee (geen waterschap) of vul regio_lookup aan.")
+  }
+  regio_lookup$regio[match(gebied, regio_lookup$Gebiedsnaam)]
 }
 
-#' Vaste kleuren voor de regio's (Okabe-Ito blauw en vermiljoen)
-kleuren_regio <- c("Westelijk veenweidegebied" = "#0072B2", "Noordoosten" = "#D55E00")
+#' Vaste kleuren voor de regio's (NMI-palet: nmi_blue en nmi_orange)
+kleuren_regio <- c("West" = "#3333CC", "Noordoost" = "#FF6600")
+
+#' Labels met aantallen per regio, bijvoorbeeld "West (n = 150)"
+#'
+#' @param regio Regio-vector (factor of character), één element per rij.
+#' @param id Vector met de eenheid die geteld wordt (meestal `SlootID`), even
+#'   lang als `regio`. Er worden unieke waarden geteld.
+#' @param eenheid Tekst achter het aantal, bijvoorbeeld "sloten" of
+#'   "monsters"; leeg (standaard) geeft alleen "n = ...".
+#' @param regel_eind Scheidingsteken tussen naam en aantal (" " of "\n").
+#' @return Named character vector met namen `regio_niveaus`, bruikbaar als
+#'   `labels =` in een schaal of als labeller.
+label_regio_n <- function(regio, id, eenheid = "", regel_eind = " ") {
+  regio <- as.character(regio)
+  n <- vapply(regio_niveaus, function(r) data.table::uniqueN(id[regio %in% r & !is.na(id)]), integer(1))
+  tekst <- if (nzchar(eenheid)) paste0("(n = ", n, " ", eenheid, ")") else paste0("(n = ", n, ")")
+  stats::setNames(paste0(regio_niveaus, regel_eind, tekst), regio_niveaus)
+}
+
+#' Bewaar een figuur op de vaste plek én als v2-kopie in output/figuren_v2
+#'
+#' Slaat op met `NMI.Themes::ggsave_nmi()` (juiste tekstgrootte met showtext)
+#' en schrijft dezelfde figuur als `<naam>_v2.<ext>` naar `v2_dir`.
+#'
+#' @param plot ggplot-object.
+#' @param bestand Volledig pad van de vaste uitvoer.
+#' @param width,height,units,dpi Afmetingen, zoals bij `ggsave()`.
+#' @param v2_dir Map voor de v2-kopie (relatief aan de projectmap).
+#' @details De vaste uitvoer kan worden omgeleid met
+#'   `options(veest.uitvoerpad = function(pad) ...)`, bijvoorbeeld om de hele
+#'   keten lokaal te draaien zonder de projectmap op SharePoint te
+#'   overschrijven. Zonder die optie verandert het pad niet.
+#' @return Onzichtbaar het pad van de v2-kopie.
+bewaar_figuur <- function(plot, bestand, width, height, units = "cm", dpi = 300,
+                          v2_dir = "output/figuren_v2") {
+  bestand <- getOption("veest.uitvoerpad", identity)(bestand)
+  dir.create(dirname(bestand), recursive = TRUE, showWarnings = FALSE)
+  dir.create(v2_dir, recursive = TRUE, showWarnings = FALSE)
+  v2 <- file.path(v2_dir, sub("(\\.[A-Za-z]+)$", "_v2\\1", basename(bestand)))
+  for (f in c(bestand, v2)) {
+    NMI.Themes::ggsave_nmi(f, plot = plot, width = width, height = height, units = units, dpi = dpi, bg = "white")
+  }
+  message("geschreven: ", basename(bestand), " (+ ", basename(v2), ")")
+  invisible(v2)
+}
+
+## Controle van aantallen ------------------------------------------------------
+#' Vaste aantallen WP1-analyseselectie (MeenemenDataAnalyse_totaal == "ja")
+n_wp1 <- list(sloten = 193L, gebieden = 35L, west = 150L, noordoost = 43L,
+              gebieden_west = 28L, gebieden_noordoost = 7L)
+
+#' Controleer en registreer de aantallen achter een analyse of figuur
+#'
+#' Telt unieke sloten en gebieden (totaal en per regio) en schrijft één regel
+#' naar `bestand` (een bestaande regel met dezelfde `script` en `analyse` wordt
+#' vervangen). Stopt als er meer dan 193 sloten in zitten, of als de aantallen
+#' per regio afwijken van de WP1-selectie (150 west, 43 noordoost), tenzij
+#' `subset_reden` aangeeft waarom bewust een deel van de sloten is gebruikt.
+#'
+#' @param dt data.table met de data zoals die de analyse of figuur in gaat.
+#' @param script Naam van het script.
+#' @param analyse Korte naam van de analyse of figuur (bijv. bestandsnaam).
+#' @param id_kol Kolom met de sloot-ID.
+#' @param gebied_kol Kolom met de gebiedsnaam.
+#' @param subset_reden NA (standaard) als alle 193 sloten erin horen te zitten,
+#'   anders de reden voor de subset (bijv. "alleen sloten met XRF").
+#' @param max_sloten Bovengrens voor het aantal sloten; 193 voor WP1. Zet
+#'   hoger (met een `subset_reden`) voor analyses die bewust WP2-sloten buiten
+#'   de selectie meenemen.
+#' @param bestand Pad van de controletabel.
+#' @return Onzichtbaar de geregistreerde regel (data.table).
+controleer_aantallen <- function(dt, script, analyse, id_kol = "SlootID", gebied_kol = "Gebiedsnaam",
+                                 subset_reden = NA_character_, max_sloten = n_wp1$sloten,
+                                 bestand = "output/controle_aantallen.csv") {
+  d <- data.table::as.data.table(dt)[!is.na(get(id_kol))]
+  regio <- bepaal_regio(d[[gebied_kol]])
+  ids <- d[[id_kol]]
+  rij <- data.table::data.table(
+    script = script, analyse = analyse,
+    n_sloten = data.table::uniqueN(ids),
+    n_gebieden = data.table::uniqueN(d[[gebied_kol]]),
+    n_west = data.table::uniqueN(ids[regio %in% "West"]),
+    n_noordoost = data.table::uniqueN(ids[regio %in% "Noordoost"]),
+    n_rijen = nrow(d),
+    meerdere_rijen_per_sloot = nrow(d) > data.table::uniqueN(ids),
+    subset_reden = subset_reden,
+    datum = format(Sys.time(), "%Y-%m-%d %H:%M")
+  )
+  if (rij$n_sloten > max_sloten) {
+    stop(sprintf("%s / %s: %d sloten, meer dan de toegestane %d.", script, analyse, rij$n_sloten, max_sloten))
+  }
+  if (is.na(subset_reden) && (rij$n_west != n_wp1$west || rij$n_noordoost != n_wp1$noordoost)) {
+    stop(sprintf("%s / %s: %d west en %d noordoost, verwacht %d en %d. Geef subset_reden op als dit bewust is.",
+                 script, analyse, rij$n_west, rij$n_noordoost, n_wp1$west, n_wp1$noordoost))
+  }
+  dir.create(dirname(bestand), recursive = TRUE, showWarnings = FALSE)
+  oud <- if (file.exists(bestand)) data.table::fread(bestand, sep = ";", encoding = "UTF-8") else NULL
+  if (!is.null(oud)) {
+    oud <- oud[!(script == rij$script & analyse == rij$analyse)]
+    oud[, datum := as.character(datum)]
+  }
+  data.table::fwrite(rbind(oud, rij, fill = TRUE), bestand, sep = ";", bom = TRUE)
+  invisible(rij)
+}
+
+#' Slibdikte in het midden van de sloot schatten uit een peiling op 50 cm
+#'
+#' Schat de slibdikte op de halve waterbreedte uit de slibdikte op 0,5 m van
+#' de waterlijn en de waterbreedte, voor de slootwijzer/beslisboom. Gefit op
+#' de VeeST-dwarsprofielen 2024-2026 (291 profielen, 181 sloten, 35 gebieden;
+#' zie `scripts/slibdikte_midden.R`, dat ook controleert dat de coefficienten
+#' hieronder nog bij de data passen):
+#' `slib_midden = 0,054 + 0,914 * slib50 + 0,311 * ln(waterbreedte) - 0,136 * [Noordoost]`.
+#'
+#' @param slib50 Slibdikte (m) op 0,5 m van de waterlijn; bij voorkeur het
+#'   gemiddelde van beide oevers.
+#' @param waterbreedte Waterbreedte (m), van waterlijn tot waterlijn.
+#' @param regio `"West"` of `"Noordoost"` (zie [bepaal_regio()]). `NA` geeft
+#'   het gewogen gemiddelde van beide regio's (aandeel Noordoost 19%).
+#' @param waarschuw Waarschuwen bij invoer buiten het gemeten bereik.
+#' @return Geschatte slibdikte in het midden (m), nooit kleiner dan 0.
+#' @details Onzeker: de residuele standaardafwijking is circa 0,25 m en in
+#'   gebieden die niet in de fit zaten is de gemiddelde afwijking circa 0,2 m.
+#'   Gebruik de uitkomst als indicatie, niet als vervanging van een peiling in
+#'   het midden. Het regio-effect is vooral een verschil tussen gebieden.
+#'   Gemeten bereik: slib50 0-1,5 m, waterbreedte circa 1-20 m (90% tussen
+#'   1,8 en 7 m).
+voorspel_slib_midden <- function(slib50, waterbreedte, regio = NA, waarschuw = TRUE) {
+  b <- c(b0 = 0.054, slib50 = 0.914, ln_breedte = 0.311, noordoost = -0.136)
+  regio <- as.character(regio)
+  if (length(regio) == 1L) regio <- rep(regio, length(slib50))
+  if (!all(regio %in% c("West", "Noordoost", NA))) stop("voorspel_slib_midden(): regio moet 'West', 'Noordoost' of NA zijn.")
+  if (waarschuw && any(waterbreedte < 1 | waterbreedte > 20 | slib50 < 0 | slib50 > 1.5, na.rm = TRUE)) {
+    warning("voorspel_slib_midden(): invoer buiten het gemeten bereik (waterbreedte 1-20 m, slib50 0-1,5 m).")
+  }
+  no <- ifelse(is.na(regio), 0.19, as.numeric(regio == "Noordoost"))
+  pmax(b[["b0"]] + b[["slib50"]] * slib50 + b[["ln_breedte"]] * log(waterbreedte) + b[["noordoost"]] * no, 0)
+}
+
+## Hulplijnen bij theme_NMI() ---------------------------------------------------
+#' Horizontale hulplijnen bovenop theme_NMI()
+#'
+#' `theme_NMI()` heeft geen rasterlijnen. Voor VeeST-figuren waarin waarden
+#' afgelezen moeten worden (boxplots, grenswaarden) zetten we lichte
+#' horizontale hulplijnen aan. Dit wijkt bewust af van de NMI-huisstijl.
+#'
+#' @param log_as TRUE voor een log-as: dan ook lichte tussenlijnen.
+#' @return Een `ggplot2::theme()`-object om met `+` toe te voegen na
+#'   `theme_NMI()`.
+#' @examples
+#' # ggplot(d, aes(x, y)) + geom_boxplot() + theme_NMI() + hulplijnen_nmi()
+hulplijnen_nmi <- function(log_as = FALSE) {
+  ggplot2::theme(
+    panel.grid.major.y = ggplot2::element_line(colour = "grey85", linewidth = 0.3),
+    panel.grid.minor.y = if (log_as) ggplot2::element_line(colour = "grey93", linewidth = 0.2) else ggplot2::element_blank()
+  )
+}

@@ -13,7 +13,7 @@ library(RColorBrewer)
 require(ggpubr)
 
 # 0.1. Settings and functions ----------------------------------------------------------------
-workspace <- paste0(Sys.getenv("NMI-SITE"), 'O 1900 - O 2000/1922.N.23 VeeST vwsloot vd toekomst/05. Data/')
+workspace <- paste0(Sys.getenv("NMI-SITE"), '/O 1900 - O 2000/1922.N.23 VeeST vwsloot vd toekomst/05. Data/')
 workspace2 <- paste0("c:/Users/LauraMoria/Stichting Veenweiden Innovatiecentrum/VIPNL Themas - VIPNL Veenweidensloot/D. Data en analyse/")
 
 ## Load custom functions-----------------------------------------------------
@@ -653,8 +653,13 @@ flag_keys <- flag_keys[is.na(n_oever_trajecten) | !(sectie == "oever" & n_oever_
 penmerge <- penmerge[!flag_keys, on = .(SlootID, sectie, jaar)]
 
 # reshape data wide for matching with abiotic data
-penmerge_wide <- dcast(penmerge[!is.na(Diept),], SlootID+jaar~sectie+dieptebin, value.var = c('indringingsweerstand'), fun.aggregate = mean, na.rm = TRUE, fill = FALSE, drop = TRUE)
-penmerge_wide2 <- dcast(penmerge[!is.na(Diept),], SlootID+jaar~sectie+diepte_wortels, value.var = c('indringingsweerstand'), fun.aggregate = mean, na.rm = TRUE, fill = FALSE, drop = TRUE)
+# fill = NA: een sectie/dieptebak zonder metingen is onbekend, niet 0 MPa
+# (met fill = FALSE werd dat 0, waardoor o.a. indringingsweerstand_min en
+# dieptebin_min op een ontbrekende bak uitkwamen).
+# Let op: de penetrologger meet tot 80 cm; bak (50,85] is feitelijk 50-80 cm
+# en (40,85] is 40-80 cm (kolomnamen ongewijzigd i.v.m. bestaande scripts).
+penmerge_wide <- dcast(penmerge[!is.na(Diept),], SlootID+jaar~sectie+dieptebin, value.var = c('indringingsweerstand'), fun.aggregate = mean, na.rm = TRUE, fill = NA, drop = TRUE)
+penmerge_wide2 <- dcast(penmerge[!is.na(Diept),], SlootID+jaar~sectie+diepte_wortels, value.var = c('indringingsweerstand'), fun.aggregate = mean, na.rm = TRUE, fill = NA, drop = TRUE)
 # laagste weerstand per dieptebin
 # kolommen met dieptebin-waarden in wide formaat
 bin_cols <- grep("^(insteek|oever|perceel)_", names(penmerge_wide), value = TRUE)
@@ -684,7 +689,7 @@ penmerge_wide[, `:=`(
 penmerge_wide <- merge(penmerge_wide, penmerge_wide2, by = c('SlootID','jaar'), all.x = TRUE)
 
 ## draagkracht per sectie: rechtstreeks berekend uit de ruwe indringingsweerstand-metingen
-# als 0 worden meegenomen ipv als NA - zie dcast(..., fill = FALSE) hierboven).
+# (niet uit de dieptebakken hierboven).
 # Intervallen: oever/insteek/perceel 10-50 cm, perceel 50-80 cm (dieper penetrometertraject).
 draagkracht_diep <- penmerge[
   !is.na(Diept) & !is.na(indringingsweerstand) &
@@ -1310,9 +1315,12 @@ xrf_cols <- colnames(watbod_ac)[grepl('xrf',colnames(watbod_ac))]
 watbod_ac[, (xrf_cols) := lapply(.SD, function(x) fifelse(x %in% c(1.00,0.1), NA_real_, x)), .SDcols = xrf_cols]
 # calc ratios
 watbod_ac[, feP_CC := (`Fe_CC_mg/kg`/ 5584.5)/(`P_CC_mg/kg`/ 3097.3762)]
-watbod_ac[, feP_XRF := (`Fe2O3_xrf_g/kg`/ 55.85)/(`P2O5_xrf_g/kg`/ 30.97)]
+# XRF-kolommen heten naar het oxide maar bevatten het totaal van het element
+# (g Fe, g P, g S per kg). mol = g / molmassa element: Fe 55,85; P 30,97;
+# S 32,06 (23-11-2026: S werd eerder gedeeld door 30,97 resp. 32,97)
+watbod_ac[, feP_XRF := (`Fe2O3_xrf_g/kg` / 55.85)/(`P2O5_xrf_g/kg` / 30.97)]
 watbod_ac[, feS_CC := (`Fe_CC_mg/kg`/ 5584.5)/(`S_CC_mg/kg`/ 3206.5)]
-watbod_ac[, feS_XRF := (`Fe2O3_xrf_g/kg`/ 55.85)/(`SO3_xrf_g/kg`/ 30.97)]
+watbod_ac[, feS_XRF := (`Fe2O3_xrf_g/kg` / 55.85)/(`SO3_xrf_g/kg` / 32.06)]
 #calculate p-org
 watbod_ac[, `P_CC_org_mg/kg` := `P_CC_mg/kg` - `P-PO4_CC_mg/kg`]
 colnames(watbod_ac) <- paste0(colnames(watbod_ac),'_SB')
@@ -1559,9 +1567,10 @@ xrf_cols <- colnames(oever_ac)[grepl('xrf',colnames(oever_ac))]
 oever_ac[, (xrf_cols) := lapply(.SD, function(x) fifelse(x %in% c(1.00,0.1), NA_real_, x)), .SDcols = xrf_cols]
 #calc ratios
 oever_ac[, feP_CC := (`Fe_CC_mg/kg`/ 5584.5)/(`P_CC_mg/kg`/ 3097.3762)]
-oever_ac[, feP_XRF := (`Fe2O3_xrf_g/kg`/ 55.85)/(`P2O5_xrf_g/kg`/ 30.97)]
+# XRF = totaal element, zie watbod_ac hierboven
+oever_ac[, feP_XRF := (`Fe2O3_xrf_g/kg` / 55.85)/(`P2O5_xrf_g/kg` / 30.97)]
 oever_ac[, feS_CC := (`Fe_CC_mg/kg`/ 5584.5)/(`S_CC_mg/kg`/ 3206.5)]
-oever_ac[, feS_XRF := (`Fe2O3_xrf_g/kg`/ 55.85)/(`SO3_xrf_g/kg`/ 32.97)]
+oever_ac[, feS_XRF := (`Fe2O3_xrf_g/kg` / 55.85)/(`SO3_xrf_g/kg` / 32.06)]
 #calculate p-org
 oever_ac[, `P_CC_org_mg/kg` := `P_CC_mg/kg` - `P-PO4_CC_mg/kg`]
 oever_ac[, basen_bez := (`CA_CO_mmol+/kg` + `MG_CO_mmol+/kg` + `NA_CO_mmol+/kg` + `K_CO_mmol+/kg`) / `CEC_CO_mmol+/kg` * 100]

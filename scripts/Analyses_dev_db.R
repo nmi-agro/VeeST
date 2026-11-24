@@ -1296,6 +1296,12 @@ abio_proj[, trofie_label := factor(
   levels = trofie_labels
 )]
 abio_proj[,draagkracht_perceel := as.numeric(draagkracht_perceel)]
+# Diepte laagste draagkracht: dieptebin_min is een factor met alfabetische
+# niveaus ("(10,20]" ... "(50,85]", "[0,10]"), waardoor as.numeric() de bak
+# 0-10 cm de hoogste code gaf (alsof die het diepst ligt). Daarom omgezet naar
+# het midden van de bak in meters (laatste bak 50-80 cm: meetdiepte max. 80 cm).
+abio_proj[, dieptebin_min := c("[0,10]" = 0.05, "(10,20]" = 0.15, "(20,30]" = 0.25, "(30,40]" = 0.35,
+                               "(40,50]" = 0.45, "(50,85]" = 0.65)[as.character(dieptebin_min)]]
 # Handle non-numeric columns
 abio_proj[,Maaifrequentie_oever_per_jaar := as.numeric(Maaifrequentie_oever_per_jaar)]
 abio_proj[,Maaifrequentie_perceel_per_jaar := as.numeric(Maaifrequentie_perceel_per_jaar)]
@@ -3075,10 +3081,18 @@ build_ale_X <- function(tgt) {
 
 multisplit_records   <- list()
 kantel_split_records <- list()
+# ALE-curves per splitsing en de predictorwaarden van de modelrijen, voor de
+# kantelpuntfiguur in het eindrapport (scripts/fig_ale_kantelpunten.R): de
+# patchwork-figuur hieronder bevat alleen ingepakte afbeeldingen, geen data.
+ale_curve_records <- list()
+ale_xwaarden      <- list()
 for (target in names(xgb_models)) {
   predictors_ms <- cols_corr[!cols_corr %in% target & cols_corr %in% colnames(abio_proj)]
   kp_feats <- unique(kantelpunt_tbl$predictor[kantelpunt_tbl$target == target])
   X_ale <- if (length(kp_feats) > 0) build_ale_X(target) else NULL
+  for (feat in intersect(kp_feats, colnames(X_ale))) {
+    ale_xwaarden[[length(ale_xwaarden) + 1L]] <- data.table(target = target, predictor = feat, x = X_ale[, feat])
+  }
   for (sd_i in split_seeds) {
     res_i <- if (sd_i == 123L) {
       list(model = xgb_models[[target]], performance = model_performance[[target]])
@@ -3096,6 +3110,11 @@ for (target in names(xgb_models)) {
       j     <- which(colnames(X_ale) == feat)
       ale_i <- calculate_ale_manual(res_i$model, X_ale, j, K = 30)
       sh_i  <- classify_ale_xy(ale_i$x_values, ale_i$ale_effects)
+      if (length(ale_i$x_values) > 0) {
+        ale_curve_records[[length(ale_curve_records) + 1L]] <- data.table(
+          target = target, predictor = feat, seed = sd_i, x = ale_i$x_values, ale = ale_i$ale_effects
+        )
+      }
       kantel_split_records[[length(kantel_split_records) + 1L]] <- data.table(
         target    = target,
         predictor = feat,
@@ -3111,6 +3130,8 @@ for (target in names(xgb_models)) {
 }
 xgb_multisplit    <- rbindlist(multisplit_records)
 xgb_kantel_splits <- rbindlist(kantel_split_records, fill = TRUE)
+xgb_ale_curves    <- rbindlist(ale_curve_records)
+xgb_ale_xwaarden  <- rbindlist(ale_xwaarden)
 
 # Spreiding testset-R² per doelvariabele -> performance_summary
 perf_spreiding <- xgb_multisplit[, .(
@@ -5196,6 +5217,9 @@ saveRDS(kantelpunt_tbl,        paste0(rds_dir, "xgb_kantelpunt_tbl.rds"))
 # Testset-R² en kantelpunten per splitsing (robuustheid over n_splits splitsingen)
 saveRDS(xgb_multisplit,        paste0(rds_dir, "xgb_multisplit.rds"))
 saveRDS(xgb_kantel_splits,     paste0(rds_dir, "xgb_kantel_splits.rds"))
+# ALE-curves per splitsing + predictorwaarden (voor scripts/fig_ale_kantelpunten.R)
+saveRDS(list(curves = xgb_ale_curves, xwaarden = xgb_ale_xwaarden),
+        paste0(rds_dir, "xgb_ale_curves_splits.rds"))
 saveRDS(xgb_kantelpunt_plot,   paste0(rds_dir, "xgb_kantelpunt_plot.rds"))
 
 # Aantal unieke sloten in de gefilterde dataset (voor toelichting bij

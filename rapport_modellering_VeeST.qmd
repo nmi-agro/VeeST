@@ -101,7 +101,8 @@ gebiedseigenschappen_plotnamen <- c(
   "p_bodemtype_classificatie", "p_bodemfractie_gebied", "p_ir_egv",
   "p_draagkracht_diepte_veentype", "p_doorzicht_waterdiepte_slib",
   "p_redox_slib_water", "p_ammonium_toxiciteit", "p_ammonium_toxiciteit_regio",
-  "p_pal_slib_gebied", "p_pal_slib_regio", "p_pal_oever_slib", "p_pal_ammonium_regio", "p_p_nalevering_gebied"
+  "p_pal_slib_gebied", "p_pal_slib_regio", "p_pal_oever_slib", "p_pal_ammonium_regio",
+  "p_pal_ammonium_regio_box", "p_p_nalevering_gebied"
 )
 for (naam in gebiedseigenschappen_plotnamen) {
   pad <- paste0(rds_dir, naam, ".rds")
@@ -2275,6 +2276,20 @@ if (!is.null(p_pal_ammonium_regio)) {
   print(p_pal_ammonium_regio)
 } else {
   cat("Figuur p_pal_ammonium_regio ontbreekt; draai eerst scripts/gebiedseigenschappen_sloten.R.")
+}
+```
+
+@fig-pal-ammonium-regio-box vat dezelfde gegevens samen tot één box per regio.
+
+```{r}
+#| label: fig-pal-ammonium-regio-box
+#| fig-cap: "P-AL in slib (links) en ammonium in poriewater van het slib (rechts), samengevat per regio: westelijk veenweidegebied en noordoosten (Fryslân en WDOD). Het verschil tussen de regio's is getoetst met een Wilcoxon-toets (ondertitel)."
+#| fig-height: 6
+#| fig-width: 12
+if (!is.null(p_pal_ammonium_regio_box)) {
+  print(p_pal_ammonium_regio_box)
+} else {
+  cat("Figuur p_pal_ammonium_regio_box ontbreekt; draai eerst scripts/gebiedseigenschappen_sloten.R.")
 }
 ```
 

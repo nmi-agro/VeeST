@@ -5188,21 +5188,22 @@ okabe_ito_colors <- c(
 n_areas <- length(unique(gebiedkop$Gebiedsnaam[!is.na(gebiedkop$Gebiedsnaam)]))
 okabe_colors_subset <- rep(okabe_ito_colors, length.out = n_areas)
 
-# Kaart in twee delen (westelijk veenweidegebied / noordoosten), elk ingezoomd op
+# Kaart in twee delen (west / noordoost), elk ingezoomd op
 # de eigen gebieden. Gebieden worden met een label benoemd (geen kleurlegenda per
 # gebied); de kleur geeft aan of er alleen inventarisatiesloten (WP1), alleen
 # beheerexperimenten (WP2) of beide in het gebied liggen.
-# Regio-indeling: bepaal_regio() in scripts/functions/functions_veest.R.
+# Regio-indeling: regio_lookup / bepaal_regio() in scripts/functions/functions_veest.R
+# (Eemland bij west). Aantallen in de titels: WP1-analyseselectie.
 # Nodig in de sessie: gebiedkop, waterschappen, locaties (sf) en abio_proj.
-if (!exists("bepaal_regio")) source("scripts/functions/functions_veest.R")
+source("scripts/functions/functions_veest.R", encoding = "UTF-8")
 library(patchwork)
 kaart_osm <- TRUE   # FALSE = zonder achtergrondkaart (bv. zonder internet)
 
 # WP-status en regio per gebied, op basis van de meetdata
 kleuren_wp_status <- c(
-  "Alleen inventarisatie (WP1)"            = "#56B4E9",
-  "Inventarisatie en beheerexperiment"     = "#009E73",
-  "Alleen beheerexperiment (WP2)"          = "#E69F00"
+  "Alleen inventarisatie (WP1)"            = "#3333CC",  # NMI blauw
+  "Inventarisatie en beheerexperiment"     = "#7CC144",  # NMI lichtgroen
+  "Alleen beheerexperiment (WP2)"          = "#FF6600"   # NMI oranje
 )
 wp_status <- as.data.table(abio_proj)[
   !is.na(Gebiedsnaam) & WP %in% c("WP1", "WP2"),
@@ -5216,7 +5217,13 @@ wp_status[, status := factor(
         wp2,       "Alleen beheerexperiment (WP2)"),
   levels = names(kleuren_wp_status)
 )]
-wp_status[, regio := bepaal_regio(waterschap)]
+wp_status[, regio := bepaal_regio(Gebiedsnaam)]
+# titels per regio met aantallen sloten (WP1-analyseselectie) en gebieden
+kaart_sel <- as.data.table(abio_proj)[MeenemenDataAnalyse_totaal == "ja"]
+controleer_aantallen(kaart_sel, "scripts/visualisatiesEnExport.R", "kaart_gebieden_wp_regio.png (aantallen titels)")
+kaart_sel[, regio := bepaal_regio(Gebiedsnaam)]
+titel_regio <- kaart_sel[, .(titel = sprintf("%s (n = %d sloten, %d gebieden)", regio[1], uniqueN(SlootID), uniqueN(Gebiedsnaam))), by = regio]
+titel_regio <- setNames(titel_regio$titel, as.character(titel_regio$regio))
 
 # Gebiedsvlakken: samengevoegd per gebied, met WP-status. NB: het afvoergebied
 # "Assendelft (ZO)" staat in gebiedkop alleen als Zuiderveen; Olde Maten heeft
@@ -5275,15 +5282,15 @@ maak_kaart_regio <- function(r, buffer = 3000) {
                       guide = guide_legend(override.aes = list(alpha = 0.75))) +
     coord_sf(crs = 28992, xlim = bb[c("xmin", "xmax")], ylim = bb[c("ymin", "ymax")],
              expand = FALSE, datum = NA) +
-    labs(title = r) +
+    labs(title = titel_regio[[r]]) +
     theme_void(base_size = 12) +
     theme(plot.title = element_text(size = 14, face = "bold", hjust = 0.5),
           panel.border = element_rect(colour = "grey40", fill = NA, linewidth = 0.4))
 }
 
-p_kaart_gebieden <- maak_kaart_regio("Westelijk veenweidegebied") +
+p_kaart_gebieden <- maak_kaart_regio("West") +
   # legenda maar één keer tonen (bij de westelijke kaart)
-  (maak_kaart_regio("Noordoosten") + guides(fill = "none")) +
+  (maak_kaart_regio("Noordoost") + guides(fill = "none")) +
   plot_layout(ncol = 2, guides = "collect") +
   plot_annotation(
     title = "Bemonsterde gebieden: inventarisatie (WP1) en beheerexperimenten (WP2)",
@@ -5292,8 +5299,8 @@ p_kaart_gebieden <- maak_kaart_regio("Westelijk veenweidegebied") +
   theme(legend.position = "bottom", legend.text = element_text(size = 12))
 
 p_kaart_gebieden
-ggsave("output/AlleGebieden/Eindrapportage/kaart_gebieden_wp_regio.png", p_kaart_gebieden,
-       width = 14, height = 9, units = "in", dpi = 300, bg = "white")
+bewaar_figuur(p_kaart_gebieden, "output/AlleGebieden/Eindrapportage/kaart_gebieden_wp_regio.png",
+              width = 14, height = 9, units = "in")
 
 
 ### Kaart meetlocaties--------------------------------------------

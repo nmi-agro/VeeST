@@ -8,11 +8,11 @@
 # benodigde dataframes abio_proj, penmerge en melt al in de environment staan.
 # Het rapport zelf source't dit script niet: het leest alleen de acht .rds-bestanden
 # hieronder in vanuit rds_dir.
-# Output: dertien ggplot-objecten (p_bodemtype_classificatie,
+# Output: veertien ggplot-objecten (p_bodemtype_classificatie,
 # p_bodemfractie_gebied, p_ir_egv, p_draagkracht_diepte_veentype,
 # p_doorzicht_waterdiepte_slib, p_redox_slib_water, p_ammonium_toxiciteit,
 # p_ammonium_toxiciteit_regio, p_pal_slib_gebied, p_pal_slib_regio, p_pal_oever_slib,
-# p_pal_ammonium_regio,
+# p_pal_ammonium_regio, p_pal_ammonium_regio_box,
 # p_p_nalevering_gebied), telkens direct opgeslagen als .rds in rds_dir.
 
 library(data.table)
@@ -38,13 +38,27 @@ theme_figuur <- theme_minimal(base_size = 15) +
     plot.background  = element_blank()
   )
 
+## 0. Analyseselectie en regio ----------------------------------------------------
+# Alle figuren in dit script gaan over de WP1-analyseselectie
+# (MeenemenDataAnalyse_totaal == "ja": 193 sloten, één rij per locatie). Zonder
+# dit filter tellen ook WP2-herhalingen en uitgesloten sloten mee in boxen en n.
+# Regio uit de centrale regio_lookup (functions_veest.R). abio_proj en penmerge
+# zelf blijven ongewijzigd voor scripts die hierna in dezelfde sessie draaien.
+source("scripts/functions/functions_veest.R", encoding = "UTF-8")
+script_naam <- "scripts/gebiedseigenschappen_sloten.R"
+abio_sel <- as.data.table(abio_proj)[MeenemenDataAnalyse_totaal == "ja"]
+abio_sel[, regio := bepaal_regio(Gebiedsnaam)]
+controleer_aantallen(abio_sel, script_naam, "abio_sel (WP1-analyseselectie)")
+# penetrometermetingen alleen van de sloot-jaarcombinaties in de selectie
+penmerge_sel <- merge(as.data.table(penmerge), unique(abio_sel[, .(SlootID, jaar)]), by = c("SlootID", "jaar"))
+
 ## 1. Doorzicht, waterdiepte & slibdikte per gebied, gefacetteerd op waterschap ----------------
-abio_proj[,slibdiepte := max_slib + max_wtd]
-abio_proj[,doorzicht2_mid_m :=  doorzicht2_mid_cm/100]
-median_slibdiepte <- median(abio_proj$slibdiepte, na.rm = TRUE)
-median_max_wtd <- median(abio_proj$max_wtd, na.rm = TRUE)
-median_doorzicht <- median(abio_proj$doorzicht2_mid_m, na.rm = TRUE)
-abio_proj_cast <- dcast(abio_proj, Gebiedsnaam+waterschap ~ ., value.var = c('slibdiepte','max_slib','max_wtd','doorzicht2_mid_m','waterzone_1_subm_tot_perc'), fun.aggregate = mean, na.rm=TRUE)
+abio_sel[,slibdiepte := max_slib + max_wtd]
+abio_sel[,doorzicht2_mid_m :=  doorzicht2_mid_cm/100]
+median_slibdiepte <- median(abio_sel$slibdiepte, na.rm = TRUE)
+median_max_wtd <- median(abio_sel$max_wtd, na.rm = TRUE)
+median_doorzicht <- median(abio_sel$doorzicht2_mid_m, na.rm = TRUE)
+abio_proj_cast <- dcast(abio_sel, Gebiedsnaam+waterschap ~ ., value.var = c('slibdiepte','max_slib','max_wtd','doorzicht2_mid_m','waterzone_1_subm_tot_perc'), fun.aggregate = mean, na.rm=TRUE)
 abio_proj_cast[,zichtdiepte:= doorzicht2_mid_m/max_wtd]
 
 # Sorteer de data op slibdiepte en zet Gebiedsnaam om naar een factor met de juiste volgorde
@@ -88,8 +102,8 @@ p_doorzicht_waterdiepte_slib
 saveRDS(p_doorzicht_waterdiepte_slib, paste0(rds_dir, "p_doorzicht_waterdiepte_slib.rds"))
 
 ## 2. Draagkracht over diepte per veentype -----------------------------------
-penmerge_plot <- penmerge[!is.na(indringingsweerstand) & !is.na(Diept) & !is.na(veentype) & Diept <= 80 & !is.na(Gebiedsnaam) & sectie_f %in% c("oever", "perceel"),]
-drooglg_data <- unique(abio_proj[, .(SlootID, drglg, jaar)])
+penmerge_plot <- penmerge_sel[!is.na(indringingsweerstand) & !is.na(Diept) & !is.na(veentype) & Diept <= 80 & !is.na(Gebiedsnaam) & sectie_f %in% c("oever", "perceel"),]
+drooglg_data <- unique(abio_sel[, .(SlootID, drglg, jaar)])
 penmerge_plot <- merge(penmerge_plot, drooglg_data, by = c("SlootID", "jaar"), all.x = TRUE)
 penmerge_plot[, diepte_5cm := round(Diept/5)*5]
 penmerge_gemiddelde_veentype <- penmerge_plot[!is.na(indringingsweerstand),
@@ -198,11 +212,11 @@ saveRDS(p_draagkracht_diepte_veentype, paste0(rds_dir, "p_draagkracht_diepte_vee
 # Organische stof voor de bodemindeling wordt hier opnieuw uit TOC berekend
 # met factor 1,5 (advies lab voor veenrijke oevers) i.p.v. 1,72 (58% C in OS,
 # bedoeld voor minerale gronden), zoals in OS_perc_OR_25 (data_import_ppr.R).
-# Alleen voor deze indeling; OS_perc_OR_25 in abio_proj (en dus de modellen)
+# Alleen voor deze indeling; OS_perc_OR_25 in abio_sel (en dus de modellen)
 # blijft ongewijzigd. Ontbreekt TOC, dan valt de berekening terug op OS_perc_OR_25.
 os_factor_bodemindeling <- 1.5
 bodem_long <- melt(
-  unique(abio_proj[, .(SlootID_kort, Gebiedsnaam, Z_CLAY_SA_OR_25,
+  unique(abio_sel[, .(SlootID_kort, Gebiedsnaam, Z_CLAY_SA_OR_25,
                         OS_perc_OR_25 = fifelse(!is.na(`TOC [%]_OR_25`),
                                                 os_factor_bodemindeling * `TOC [%]_OR_25`,
                                                 OS_perc_OR_25),
@@ -277,6 +291,19 @@ label_kandidaten[, prioriteit := pmin(
   fifelse(SlootID_kort %in% hoge_os$SlootID_kort, 0, Inf)
 )]
 grens_labels <- label_kandidaten[order(prioriteit)][!duplicated(Gebiedsnaam)]
+# (c) gebieden die altijd een label krijgen, ook als ze niet bij een grens
+# liggen: Assendelft is op de bodemkaart het enige gebied met kleiig veen, maar
+# valt op de gemeten klei- en OS-gehalten in de klasse Veen. Per gebied wordt
+# de sloot gelabeld die het dichtst bij het gebiedsgemiddelde ligt.
+vaste_label_gebieden <- c("Assendelft")
+vaste_labels <- bodem_wide_lbl[Gebiedsnaam %in% vaste_label_gebieden &
+                                 !Gebiedsnaam %in% grens_labels$Gebiedsnaam]
+if (nrow(vaste_labels) > 0) {
+  vaste_labels[, afstand_gem := sqrt((Z_CLAY_SA_OR_25 - mean(Z_CLAY_SA_OR_25))^2 +
+                                       (OS_perc_OR_25 - mean(OS_perc_OR_25))^2), by = Gebiedsnaam]
+  vaste_labels <- vaste_labels[order(afstand_gem)][!duplicated(Gebiedsnaam)]
+  grens_labels <- rbind(grens_labels, vaste_labels, fill = TRUE)
+}
 
 p_bodemtype_classificatie <- ggplot(bodem_wide_lbl,
        aes(x = Z_CLAY_SA_OR_25, y = OS_perc_OR_25, color = bodemtype)) +
@@ -392,7 +419,7 @@ LATframework <- fread(paste0(workspace,"/hulp_tabellen/coordinates_LAT_framework
 referencepoints <- fread(paste0(workspace,"/hulp_tabellen/reference.points.csv"))
 
 egv_long <- melt(
-  abio_proj,
+  abio_sel,
   id.vars = c("SlootID", "Gebiedsnaam"),
   measure.vars = list(
     Ca = c("Ca_µmol/l_OW", "Ca_µmol/l_PW"),
@@ -466,7 +493,7 @@ p_ir_egv
 saveRDS(p_ir_egv, paste0(rds_dir, "p_ir_egv.rds"))
 
 ## 5. Redoxpotentiaal slib en water per gebied --------------------------------
-redox_slib_summary <- abio_proj[!is.na(Gebiedsnaam) & !is.na(slib_redox_pH7), .(
+redox_slib_summary <- abio_sel[!is.na(Gebiedsnaam) & !is.na(slib_redox_pH7), .(
   median_redox = median(slib_redox_pH7, na.rm = TRUE),
   sd_redox = sd(slib_redox_pH7, na.rm = TRUE),
   q25_redox = quantile(slib_redox_pH7, 0.25, na.rm = TRUE),
@@ -480,7 +507,7 @@ redox_slib_summary[, `:=`(
   whisker_upper = pmin(max_redox, q75_redox + 1.5 * iqr_redox),
   compartiment = "Slib"
 )]
-redox_water_summary <- abio_proj[!is.na(Gebiedsnaam) & !is.na(water_redox_pH7), .(
+redox_water_summary <- abio_sel[!is.na(Gebiedsnaam) & !is.na(water_redox_pH7), .(
   median_redox = median(water_redox_pH7, na.rm = TRUE),
   sd_redox = sd(water_redox_pH7, na.rm = TRUE),
   q25_redox = quantile(water_redox_pH7, 0.25, na.rm = TRUE),
@@ -574,11 +601,7 @@ saveRDS(p_redox_slib_water, paste0(rds_dir, "p_redox_slib_water.rds"))
 ## 6. Boxplots per gebied: ammonium (poriewater) en P-AL (slib) ---------------
 # Per variabele twee varianten: alle gebieden in één paneel (gesorteerd op
 # mediaan) en gesplitst naar regio (westelijk veenweidegebied vs. noordoosten,
-# bepaal_regio() uit functions_veest.R). De regio wordt hier aangevuld als de
-# kolom (nog) niet in abio_proj staat.
-if (!exists("bepaal_regio")) source("scripts/functions/functions_veest.R")
-setDT(abio_proj)
-if (!"regio" %in% names(abio_proj)) abio_proj[, regio := bepaal_regio(waterschap)]
+# regio_lookup in functions_veest.R).
 
 #' Boxplot van een variabele per gebied, optioneel gesplitst naar regio
 #'
@@ -599,14 +622,25 @@ if (!"regio" %in% names(abio_proj)) abio_proj[, regio := bepaal_regio(waterschap
 #'   (eerste = onderaan); gebieden die er niet in staan vallen weg. Standaard
 #'   gesorteerd op de mediaan van `var`.
 #' @param legend_pos Positie van de legenda ("right" of "bottom").
+#' @param per_regio TRUE = niet per gebied maar één box per regio (westelijk
+#'   veenweidegebied bovenaan, noordoosten eronder, met n metingen in het
+#'   aslabel); `regio_split` en `volgorde` worden dan genegeerd.
 #' @return ggplot-object.
 plot_box_gebied <- function(dt, var, x_lab, titel, regio_split = FALSE,
                             banden = NULL, banden_titel = NULL, lijnen = NULL,
                             log_x = FALSE, x_breaks = waiver(), x_labels = waiver(),
-                            volgorde = NULL, legend_pos = "right") {
+                            volgorde = NULL, legend_pos = "right", per_regio = FALSE) {
   d <- dt[!is.na(get(var)) & !is.na(Gebiedsnaam)]
   d[, waarde := get(var)]
   d[, Gebiedsnaam := as.character(Gebiedsnaam)]
+  if (per_regio) {
+    regio_split <- FALSE
+    d <- d[!is.na(regio)]
+    d[, regio := factor(as.character(regio), levels = regio_niveaus)]
+    d[, Gebiedsnaam := sprintf("%s\n(n = %d sloten)", as.character(regio), uniqueN(SlootID)), by = regio]
+    # eerste niveau komt onderaan: noordoosten onder, westelijk veenweidegebied boven
+    volgorde <- unique(d[order(-as.integer(regio)), Gebiedsnaam])
+  }
   if (is.null(volgorde)) {
     volgorde <- d[, .(med = median(waarde)), by = Gebiedsnaam][order(med), Gebiedsnaam]
   }
@@ -614,9 +648,9 @@ plot_box_gebied <- function(dt, var, x_lab, titel, regio_split = FALSE,
   d[, Gebiedsnaam := factor(Gebiedsnaam, levels = volgorde)]
   onder <- identical(legend_pos, "bottom")
 
-  if (regio_split) {
+  if (regio_split || per_regio) {
     d <- d[!is.na(regio)]
-    d[, regio := factor(as.character(regio), levels = levels(bepaal_regio(character(0))))]
+    d[, regio := factor(as.character(regio), levels = regio_niveaus)]
     d[, box_fill := kleuren_regio[as.character(regio)]]
   } else {
     d[, box_fill := "#1B9E77"]
@@ -658,17 +692,16 @@ plot_box_gebied <- function(dt, var, x_lab, titel, regio_split = FALSE,
   }
 
   if (regio_split) {
-    n_regio <- d[, .N, keyby = regio]
-    regio_labels <- setNames(sprintf("%s\n(n = %d metingen)", n_regio$regio, n_regio$N),
-                             as.character(n_regio$regio))
+    # n = unieke sloten (in de selectie is dat ook het aantal monsters)
+    regio_labels <- label_regio_n(d$regio, d$SlootID, eenheid = "sloten", regel_eind = "\n")
     p <- p + facet_grid(regio ~ ., scales = "free_y", space = "free_y",
                         labeller = as_labeller(regio_labels))
   }
 
   p +
-    theme_minimal(base_size = 15) +
+    NMI.Themes::theme_NMI(base_size = 15) +
     theme(
-      strip.background = element_rect(fill = "grey95", colour = "black"),
+      # strip: NMI-opmaak (donkergroen, witte tekst)
       strip.text.y = element_text(size = 11, face = "bold", angle = -90, lineheight = 0.9),
       axis.text.x = element_text(size = 14),
       axis.text.y = element_text(size = 14),
@@ -684,7 +717,7 @@ plot_box_gebied <- function(dt, var, x_lab, titel, regio_split = FALSE,
       legend.justification = if (onder) "left" else "center"
     ) +
     ggtitle(titel) +
-    labs(y = 'Gebied')
+    labs(y = if (per_regio) NULL else 'Gebied')
 }
 
 ### 6a. Ammoniumtoxiciteit -----------------------------------------------------
@@ -693,7 +726,7 @@ ammonium <- data.frame(xmin = c(0,100,400,750,5000),
                        fill = c("green","yellow", "orange","red","purple"),
                        label = c("niet", "voor gevoelige soorten","voor veel soorten","voor bijna alle soorten","voor alle soorten"))
 nh4_args <- list(
-  dt = abio_proj, var = "NH4_µmol/l_PW",
+  dt = abio_sel, var = "NH4_µmol/l_PW",
   x_lab = "Ammonium concentratie (µmol/l)", titel = "Ammonium concentratie per gebied",
   banden = ammonium, banden_titel = "Giftig:", log_x = TRUE,
   x_breaks = c(1, 10, 100, 1000, 10000), x_labels = c("1", "10", "100", "1.000", "10.000")
@@ -730,7 +763,7 @@ pal_lijnen <- data.frame(
   lijntype = c("dashed", "solid")
 )
 pal_args <- list(
-  dt = abio_proj, var = "P-AL mg p2o5/100g_SB",
+  dt = abio_sel, var = "P-AL mg p2o5/100g_SB",
   x_lab = expression("P-AL slib (mg P"[2]*"O"[5]*" per 100 g)"), titel = "P-AL in slib per gebied",
   lijnen = pal_lijnen, x_breaks = seq(0, 200, 25)
 )
@@ -747,7 +780,7 @@ saveRDS(p_pal_slib_regio,  paste0(rds_dir, "p_pal_slib_regio.rds"))
 # Rode lijn: P-AL 50 = klasse 'hoog' grasland (zie 6b); stippellijn: ALE-kantelpunt
 # hydrofyten (geldt voor slib).
 pal_os <- melt(
-  abio_proj[!is.na(Gebiedsnaam),
+  abio_sel[!is.na(Gebiedsnaam),
             .(Gebiedsnaam = as.character(Gebiedsnaam),
               `Oever (0-25 cm)` = `P-AL mg p2o5/100g_OR_25`,
               Slib = `P-AL mg p2o5/100g_SB`)],
@@ -799,10 +832,10 @@ saveRDS(p_pal_oever_slib, paste0(rds_dir, "p_pal_oever_slib.rds"))
 # Zelfde gebiedsvolgorde in beide panelen: gesorteerd op mediane P-AL in het slib
 # (hoogste bovenaan). Alleen gebieden met zowel P-AL slib als ammonium, zodat de
 # rijen van de twee panelen precies naast elkaar liggen. Legenda's onder de plots.
-volgorde_pal <- abio_proj[!is.na(`P-AL mg p2o5/100g_SB`) & !is.na(Gebiedsnaam),
+volgorde_pal <- abio_sel[!is.na(`P-AL mg p2o5/100g_SB`) & !is.na(Gebiedsnaam),
                           .(med = median(`P-AL mg p2o5/100g_SB`)),
                           by = .(Gebiedsnaam = as.character(Gebiedsnaam))][order(med), Gebiedsnaam]
-gebieden_nh4 <- abio_proj[!is.na(`NH4_µmol/l_PW`) & !is.na(Gebiedsnaam), unique(as.character(Gebiedsnaam))]
+gebieden_nh4 <- abio_sel[!is.na(`NH4_µmol/l_PW`) & !is.na(Gebiedsnaam), unique(as.character(Gebiedsnaam))]
 volgorde_pal <- volgorde_pal[volgorde_pal %in% gebieden_nh4]
 
 p_combi_pal <- do.call(plot_box_gebied, c(pal_args, list(
@@ -825,8 +858,35 @@ p_pal_ammonium_regio <- p_combi_pal + p_combi_nh4 + plot_layout(ncol = 2, guides
 p_pal_ammonium_regio
 saveRDS(p_pal_ammonium_regio, paste0(rds_dir, "p_pal_ammonium_regio.rds"))
 
+### 6e. P-AL slib en ammonium poriewater: één box per regio -------------------
+# Zelfde opzet als 6d, maar samengevat tot één box per regio (westelijk
+# veenweidegebied en noordoosten). Verschil tussen de regio's getoetst met een
+# Wilcoxon-toets (in de ondertitel van elk paneel).
+wilcox_regio <- function(var) {
+  d <- abio_sel[!is.na(get(var)) & !is.na(regio)]
+  p <- wilcox.test(d[[var]] ~ d$regio)$p.value
+  paste0("Wilcoxon-toets regio's: ",
+         if (p < 0.001) "p < 0,001" else paste0("p = ", format(round(p, 3), decimal.mark = ",")))
+}
+thema_ondertitel <- theme(plot.subtitle = element_text(size = 12, hjust = 0.5))
+
+p_regio_pal <- do.call(plot_box_gebied, c(pal_args, list(per_regio = TRUE, legend_pos = "bottom"))) +
+  ggtitle("P-AL in slib", subtitle = wilcox_regio("P-AL mg p2o5/100g_SB")) +
+  thema_ondertitel
+
+p_regio_nh4 <- do.call(plot_box_gebied, c(nh4_args, list(per_regio = TRUE, legend_pos = "bottom"))) +
+  ggtitle("Ammonium in poriewater slib", subtitle = wilcox_regio("NH4_µmol/l_PW")) +
+  thema_ondertitel +
+  # regionamen alleen links tonen (bij het P-AL-paneel)
+  theme(axis.text.y = element_blank(), axis.ticks.y = element_blank())
+
+p_pal_ammonium_regio_box <- p_regio_pal + p_regio_nh4 + plot_layout(ncol = 2, guides = "keep")
+
+p_pal_ammonium_regio_box
+saveRDS(p_pal_ammonium_regio_box, paste0(rds_dir, "p_pal_ammonium_regio_box.rds"))
+
 ## 7. P-nalevering uit slib naar water en Fe-ratio's per gebied ---------------
-abio_proj[, `:=`(
+abio_sel[, `:=`(
   P_nalevering_formule1 = 0.00004807 * (`P_µmol/l_PW`)^2 + 0.03344949 * (`P_µmol/l_PW`),
   P_nalevering_formule2 = fifelse(
     feP_PW < 3,
@@ -835,14 +895,14 @@ abio_proj[, `:=`(
   ),
   P_nalevering_baggernut = 0.80951 * `P_mg_l_PW` - 0.2905
 )]
-abio_proj[, O2_category := fifelse(
+abio_sel[, O2_category := fifelse(
   water_O2_mgL > 2.5,
   "Zuurstofrijk (>2.5 mg/l)",
   "Zuurstofarm (≤2.5 mg/l)"
 )]
 # Alleen de twee B-ware-formules (anaeroob/aeroob) worden getoond; BaggerNut
 # wordt nog wel berekend (kolom P_nalevering_baggernut), maar niet geplot.
-p_nalevering_summary <- abio_proj[!is.na(P_nalevering_formule1) & !is.na(P_nalevering_formule2) & !is.na(Gebiedsnaam), .(
+p_nalevering_summary <- abio_sel[!is.na(P_nalevering_formule1) & !is.na(P_nalevering_formule2) & !is.na(Gebiedsnaam), .(
   mean_f1 = mean(P_nalevering_formule1, na.rm = TRUE),
   mean_f2 = mean(P_nalevering_formule2, na.rm = TRUE),
   mean_baggernut = mean(P_nalevering_baggernut, na.rm = TRUE),
@@ -873,7 +933,7 @@ p_nalevering_summary[, `:=`(
   whisker_lower_baggernut = pmax(min_baggernut, q25_baggernut - 1.5 * (q75_baggernut - q25_baggernut)),
   whisker_upper_baggernut = pmin(max_baggernut, q75_baggernut + 1.5 * (q75_baggernut - q25_baggernut))
 )]
-fe_ratio_summary <- abio_proj[!is.na(Gebiedsnaam), .(
+fe_ratio_summary <- abio_sel[!is.na(Gebiedsnaam), .(
   median_feP_PW = median(feP_PW, na.rm = TRUE),
   median_feS_SB = median(feS_DW_SB, na.rm = TRUE),
   median_feS_PW = median(feS_PW, na.rm = TRUE),
@@ -1064,12 +1124,27 @@ png_formaat <- list(
   p_pal_slib_regio              = c(9, 9),
   p_pal_oever_slib              = c(9, 13),
   p_pal_ammonium_regio          = c(15, 11),
+  p_pal_ammonium_regio_box      = c(12, 6),
   p_p_nalevering_gebied         = c(14, 13)
 )
 for (naam in names(png_formaat)) {
   if (!exists(naam)) next
-  ggsave(file.path(png_dir, paste0(naam, ".png")), get(naam),
-         width = png_formaat[[naam]][1], height = png_formaat[[naam]][2],
-         units = "in", dpi = 300, bg = "white")
+  # ggsave_nmi: theme_NMI() zet showtext aan, gewone ggsave() geeft dan
+  # verkeerde tekstgroottes
+  NMI.Themes::ggsave_nmi(file.path(png_dir, paste0(naam, ".png")), get(naam),
+                         width = png_formaat[[naam]][1], height = png_formaat[[naam]][2],
+                         units = "in", dpi = 300, bg = "white")
+}
+rm(naam)
+
+# Controle-aantallen en v2-export (NMI-huisstijl) van de figuren per regio
+controleer_aantallen(abio_sel[!is.na(`P-AL mg p2o5/100g_SB`)], script_naam, "p_pal_slib_regio / p_pal_ammonium_regio(_box): P-AL",
+                     subset_reden = "sloten met P-AL in het slib")
+controleer_aantallen(abio_sel[!is.na(`NH4_µmol/l_PW`)], script_naam, "p_ammonium_toxiciteit_regio / p_pal_ammonium_regio(_box): NH4",
+                     subset_reden = "sloten met NH4 in het poriewater van het slib")
+for (naam in c("p_ammonium_toxiciteit_regio", "p_pal_slib_regio", "p_pal_ammonium_regio", "p_pal_ammonium_regio_box")) {
+  if (!exists(naam)) next
+  bewaar_figuur(get(naam), file.path(png_dir, paste0(naam, ".png")),
+                width = png_formaat[[naam]][1], height = png_formaat[[naam]][2], units = "in")
 }
 rm(naam)
