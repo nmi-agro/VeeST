@@ -1,0 +1,5 @@
+pal_class;n;share_present_pct;median_species;median_cover_pct;q75_cover_pct
+< 0.5 x threshold;56;96,4285714285714;3;30;52,5
+0.5-1 x threshold;75;58,6666666666667;1;0;1
+1-2 x threshold;78;38,4615384615385;0;0;0
+> 2 x threshold;17;17,6470588235294;0;0;0

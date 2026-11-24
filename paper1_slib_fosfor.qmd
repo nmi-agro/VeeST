@@ -1,0 +1,578 @@
+---
+title: "Eroded peat, enriched sludge: origin of ditch sediment and drivers of phosphorus availability in Dutch peat-meadow ditches"
+author:
+  - name: Laura Moria
+    affiliation: Nutriënten Management Instituut (NMI), Wageningen
+  - name: "[co-authors]"
+date: last-modified
+format:
+  docx:
+    toc: false
+    number-sections: true
+  html:
+    toc: true
+    number-sections: true
+execute:
+  echo: false
+  warning: false
+  message: false
+knitr:
+  opts_chunk:
+    fig.showtext: true
+    dpi: 300
+bibliography: references.bib
+---
+
+<!--
+STATUS: concept-opzet (AI-ondersteund, 14-11-2026). Alle tekst, analyses en
+conclusies moeten door de auteurs worden gecontroleerd voordat ze worden gebruikt.
+Te ondersteunen hypothesen: H1 herkomst, H2 omstandigheden in de sloot,
+H3 ijzer in het slib, H4 ophoping en afbraak, H5 externe aanvoer.
+-->
+
+```{r}
+#| label: setup
+library(data.table)
+library(ggplot2)
+library(NMI.Themes)
+theme_set(theme_NMI())
+
+dir.create('figures', showWarnings = FALSE)
+dir.create('tables', showWarnings = FALSE)
+```
+
+```{r}
+#| label: data-mapping
+# Stap 1: koppeling van de VeeST-database aan de variabelen van dit artikel.
+# Functies in R/publicaties/00_data_mapping.R (wijzigt de rapportscripts niet).
+# Bron: abio_proj.rds (gebouwd in scripts/main_veest.R; SharePoint, map
+# 05. Data/output/rapport): 369 rijen sloot x jaar, 1011 kolommen, WP1 en WP2.
+source('R/publicaties/00_data_mapping.R', encoding = 'UTF-8')
+abio <- laad_abio()                 # WP1 + WP2: 237 unieke sloten (SlootID)
+tb   <- maak_veest_tabellen(abio)
+dt_site <- tb$dt_site; dt_sed <- tb$dt_sed; dt_bank <- tb$dt_bank
+dt_pw   <- tb$dt_pw;   dt_phys <- tb$dt_phys; dt_peat <- tb$dt_peat
+
+# Mapping (kolom in abio_proj -> variabele, eenheid na omrekening)
+# dt_site (1 rij per sloot, n = 237)
+#   SlootID -> site_id; SlootID_kort -> site_short; gebied / Gebiedsnaam ->
+#   area_code / area; waterschap -> waterboard; Behandeling -> treatment.
+#   Regio: region (east = Fryslân, Overijssel en Eemland; afgesproken 14-11-2026)
+#   en region_noeem (Eemland bij west, indeling van de rapporten) als controle.
+#   lon / lat: in de bron verwisseld (lat bevat de lengtegraad), hier recht.
+#   campaign_year: eerste jaar met slibchemie (WP1 = meetjaar 2024 of 2025;
+#   WP2 = nulmeting 2024). Vlaggen: flag_analysis = MeenemenDataAnalyse_totaal
+#   == 'ja' (n = 193; WP2 alleen het referentievak), flag_xrf_complete = XRF
+#   in slib en beide oeverlagen (n = 230), flag_clay = 3 WP1-sloten op klei.
+# dt_sed (slib, per sloot x jaar)
+#   XRF AgroCares (*_xrf_g/kg_SB; kolomnamen zijn oxiden, waarden zijn
+#   elementgehalten, gecorrigeerd naar 60 gr. C) -> xrf_Si, xrf_Ti, xrf_Al,
+#   xrf_Fe, xrf_Mn, xrf_Mg, xrf_Ca, xrf_Na, xrf_K, xrf_P, xrf_S (mol/kg DS);
+#   Ga_xrf, Nb_xrf -> xrf_Ga, xrf_Nb (mmol/kg). Controle tegen de destructie:
+#   mediaan XRF/destructie P 1,18, Mg 0,97, Mn 1,10, Fe 1,50, S 0,58.
+#   Geen Zr (zirkonium) in de XRF-set: Nb als tweede inert spoorelement.
+#   C_est = OS x 10 / 1,72 / 12,011 (mol C/kg, geschat uit gloeiverlies).
+#   Destructie B-Ware (*_mmol/kg DW_SB) -> dest_P, dest_Fe, dest_S, dest_Ca,
+#   dest_Mg, dest_Mn, dest_Al, dest_Si, dest_Cl (mol/kg DS).
+#   P-AL mg/kg_SB -> P_AL (mmol/kg); P_CC_mg/kg_SB -> P_CaCl2 (mmol/kg);
+#   P-PO4_CC, N-NH4_CC, Fe_CC, S_CC, pH_CC -> *_CaCl2.
+#   OS gehalte_%_SB -> OM_pct (gloeiverlies B-Ware). Geen TOC en geen C/N
+#   gemeten in slib; EF_C en C/N van slib zijn dus niet rechtstreeks mogelijk.
+# dt_bank (oever, layer = 'top' 0-25 cm uit *_OR_25, 'sub' 25-50 cm uit *_OR_50)
+#   Zelfde XRF-set -> xrf_*; P-AL mg/kg -> P_AL; P_CC -> P_CaCl2;
+#   TOC [g/kg] -> TOC (mol C/kg); CA_CO_mmol+/kg -> Ca_exch (cobalt-hexamine,
+#   ICP-MS); CEC_CO -> CEC; Fe_M3, Al_M3, P_M3 (Mehlich-3, alleen campagne 2024,
+#   n = 118) voor de fosfaatverzadiging; geen oxalaatextractie.
+#   A_CN_OF -> CN (enige C/N-kolom; in het labbestand op tabblad LiaB, net als
+#   A_N_RT; het XRF-tabblad bevat geen N).
+# dt_pw (poriewater slib, B-Ware, umol/l)
+#   P, Fe, S (totaal S; geen aparte SO4), NH4, NO3, Cl, Ca, Mg, Na, K, Al, Mn,
+#   Si, HCO3, CO2, TIC -> pw_*; pH_PW -> pw_pH; alk -> pw_alk; DOC alleen 2024.
+# Campagnes: per sloot het campagnejaar (2024 of 2025). De WP2-sloten zijn in
+#   2026 opnieuw bemonsterd op dezelfde locaties; die paren dienen voor meetruis
+#   en herhaalbaarheid (A8) en voor de verandering binnen de sloot (A9).
+# dt_phys (veldmetingen, per sloot x jaar)
+#   slib_redox_pH7 -> redox_ph7 (mV, slib 0-10 cm); watertemp_C -> water_temp;
+#   max_wtd -> water_depth (m); max_slib -> sludge_thickness (m);
+#   tldk_oevrwtr_graden -> slope_above en tldk_wtrwtr_graden -> slope_under
+#   (graden); holleoever -> undercut_cm (gemiddelde van 5 metingen);
+#   drglg -> drainage_depth (m, uit het ingemeten profiel) en
+#   Zomerdrooglegging_m_NOBV -> drainage_depth_nobv; dkvalg ->
+#   decomposed_layer_cm; datum -> date; BODEMCODE / veentype -> kaartinformatie.
+# dt_peat (1 rij per sloot): veentypering_sloot.rds -> trophic, mineral,
+#   peat_class; veendikte_sloot.rds -> peat_thickness_cm (RWS/NOBV-kaart).
+# Vulling (campagnejaar): slib-XRF, destructie en poriewater 235; P-AL slib
+#   236; oever-XRF top 235 / sub 231; redox 236; watertemperatuur 229;
+#   waterdiepte, slibdikte, talud en drooglegging 232; onderholling 207.
+```
+
+```{r}
+#| label: selection
+# Stap 2 (besloten 14-11-2026): één selectie en één regio-indeling.
+# Selectie: sloten met XRF in slib en in beide oeverlagen in het campagnejaar
+# (WP1: meetjaar 2024 of 2025; WP2: nulmeting 2024): n = 229 (één WP2-sloot
+# met alleen een 2026-meting valt af). Regio: oost = Fryslân, WDOD en WVV
+# (Eemland); west = de overige waterschappen. Oevercampagne: per sloot het
+# campagnejaar; de WP2-hermeting van 2026 wordt alleen gebruikt voor meetruis
+# en herhaalbaarheid (A8) en voor de verandering binnen de sloot (A9).
+# Flowchart: 237 sloten in de database -> 230 met complete XRF -> 229 in
+# 2024/2025 -> per analyse n na complete.cases (vermeld bij elke tabel).
+```
+
+<!--
+Alle getallen in de lopende tekst zijn op 14-11-2026 overgenomen uit de
+tabellen in tables/ (concept, AI-ondersteund). Bij een nieuwe run van de
+scripts moeten ze worden nagelopen; de tabellen en figuren in het document
+worden wel automatisch bijgewerkt.
+-->
+
+# Introduction
+
+Ditches are the dominant surface water in the Dutch peat meadows: on average, every hectare of grassland borders several hundred metres of ditch. Their water quality is controlled to a large extent by the sediment. In most peat-meadow ditches a layer of soft organic sludge of several decimetres covers the firm bed, and this sludge is a persistent source of phosphorus (P) to the water column. Internal P loading from reduced sediments is well documented for lakes and fens [@smolders2006; @geurts2008], and it is the main reason why external load reductions in the Dutch peat districts have not translated into clearer water and submerged vegetation in many ditches. What is far less clear is where the sludge comes from and why its P is so much more available than that of the surrounding peat.
+
+Two sources are usually invoked. The first is the peat itself: banks of peat-meadow ditches erode by trampling, undercutting and wave action, and the oxidising top of the drained peat soil is rich in mineralised nutrients. Deposition of eroded bank material would then transfer P that was bound in the aerobic topsoil into a permanently reduced environment, where iron-bound P is mobilised [@lamers1998; @smolders2006]. The second source is external: inlet water, seepage, run-off and manure from the adjacent fields, and the decay of aquatic vegetation. These sources differ in the mineral matrix they carry, in their Fe/P stoichiometry and in their regional signature. The relative weight of the two sources matters for management, because a sludge that is mostly eroded bank calls for bank protection and reduced drainage, whereas an external source calls for load reduction and dredging.
+
+The chemistry of P in the sludge is governed by iron and sulfur. Under reduced conditions sulfate is reduced to sulfide, which precipitates iron as FeS and FeS~2~ and strips the sediment of its P-binding capacity [@lamers1998; @smolders2006]. The molar Fe/S and Fe/P ratios of the solid phase and of the pore water therefore indicate whether P is retained or released [@geurts2008]. In the Dutch peat districts these ratios vary systematically: the north-eastern areas receive iron-rich groundwater, whereas the polders of North Holland are influenced by brackish, sulfate-rich seepage. The sulfur need not come from outside, however. Peat that formed under marine or brackish influence, or in contact with sulfate-bearing groundwater, contains reduced sulfur below the water table, as pyrite (FeS~2~) and as organic S. Drainage exposes this sulfur to oxygen: pyrite oxidation releases sulfate and acidity, and the sulfate can be washed into the ditch, where it is reduced again in the sludge <!-- TODO: references for pyrite in Dutch peat and its oxidation after drainage (e.g. Lucassen et al., Smolders et al.) -->. Drainage of the peat meadows may thus feed the sulfur, and with it the iron sulfide, of the sludge from within the bank itself. A third process is the decomposition of organic matter, which in a reduced sludge should lower the C/P ratio relative to the parent peat and release P to the pore water.
+
+Here we use a one-off survey of 229 ditches in 34 peat-meadow areas across the Netherlands, in which sludge, pore water and the underlying bank soil at two depths were analysed with the same methods, to test six hypotheses:
+
+- **H1 (origin).** The mineral fraction of the sludge is derived mainly from the bank topsoil (0--25 cm), not from the deeper peat or from an external source.
+- **H2 (conditions in the ditch).** P availability in the sludge increases with more reduced, warmer and shallower conditions.
+- **H3 (iron).** The sludge is depleted in iron relative to the bank, because iron is lost as sulfide or dissolved Fe^2+^, and P availability is higher where the iron that remains is bound by sulfur.
+- **H4 (accumulation and decay).** P accumulates in the sludge beyond what mixing of bank material predicts, and the organic matter is more decomposed than the parent peat.
+- **H5 (external supply).** Brackish or seepage-influenced areas carry an external P and ion signature that is visible in the pore water and the bank.
+- **H6 (sulfur from the bank).** The sulfur of the sludge comes largely from the bank: the drained, oxidised topsoil has lost sulfur relative to the deeper peat, as expected from the oxidation of pyrite and organic S, and the sludge regains it as iron sulfide.
+
+We combine enrichment factors against inert elements, a compositional mixing model, an operational P fractionation, Fe--S--P balances and mixed models with the area as a random effect, and use the repeat sampling of 64 ditches two years later to quantify within-ditch variability.
+
+# Methods
+
+## Study area and sampling design
+
+The data come from the VeeST project (*Veenweidesloot van de Toekomst*), a survey of peat-meadow ditches in nine water-board districts of the Netherlands (@fig-a1-ef shows the regional division). Work package 1 sampled about 165 ditches once, in 2024 or 2025, spread over 28 areas; work package 2 added 69 ditch sections in seven areas that were sampled in 2024, 2025 and 2026 to follow management treatments. For this paper we use, per ditch, the first campaign with a complete set of sludge and bank analyses: 2024 for 115 ditches and 2025 for 114. Of the 237 ditches in the database, 230 have X-ray fluorescence (XRF) data for the sludge and both bank layers; one of these was first sampled in 2026 and was excluded, leaving 229 ditches in 34 areas. The repeat measurements of the work-package-2 ditches in 2026 (same locations, 64 ditches) were used only to estimate within-ditch variability and the direction of change.
+
+The ditches were grouped into two regions. The *east* comprises the areas in Fryslân, Overijssel (water board Drents Overijsselse Delta) and Eemland (Vallei en Veluwe; 52 ditches in 8 areas). These areas lie on thin peat over Pleistocene sand and receive iron-rich groundwater. The *west* comprises the areas in North and South Holland and Utrecht (177 ditches in 26 areas), on thick Holocene peat with clay and marine deposits and, in North Holland, brackish seepage. Assendelft, a polder in North Holland with strongly brackish pore water, was treated separately in one analysis (H5). Areas have 3 to 23 ditches each (median 6).
+
+Each ditch was visited once between late May and early October (2024: 21 May to 2 October; 2025: 11 June to 18 September). At a fixed transect the maximum water depth, the sludge thickness and the redox potential and temperature of the sludge (0--10 cm) and the water were measured in the field. Redox potentials were corrected to pH 7 with the Nernst slope of 59 mV per pH unit. Drainage depth was derived from a levelled cross-section as the height of the bank crest above the water level on the day of the visit. Median water depth was 0.36 m (10th--90th percentile 0.16--0.64 m), sludge thickness 0.86 m (0.44--1.23 m) and sludge redox potential −176 mV (−314 to −70 mV).
+
+Sludge was sampled from the upper 25 cm of the sludge layer with a core sampler and homogenised. The bank soil was sampled at 0--25 cm and 25--50 cm below the bank surface, within 1 m of the water line, as a composite of several cores. Pore water was extracted from the same sludge sample as used for the solid-phase analyses.
+
+## Chemical analyses
+
+Sludge samples were dried at 60 °C by B-WARE Research Centre (Nijmegen) and digested in concentrated HNO~3~/HCl (aqua regia) in a microwave; total P, Fe, S, Ca, Mg, Mn, Al and Si were measured by ICP-OES. The same dried material was analysed by AgroCares (Wageningen) for P-AL (ammonium lactate--acetic acid extraction, pH 3.75), 0.01 M CaCl~2~-extractable P, PO~4~, NH~4~, Fe and S, pH-CaCl~2~, loss on ignition and total element contents by XRF. The XRF measurement is made on material dried at 105 °C; because part of the organic matrix is lost at that temperature, the XRF values were converted to the 60 °C dry weight with the measured residual moisture. The bank samples were dried at 40 °C and analysed by AgroCares with the same XRF, P-AL and CaCl~2~ methods, plus total organic carbon (TOC, dry combustion), C/N, exchangeable Ca and Mg and the cation exchange capacity (cobalt-hexamine extraction, ICP-MS) and, for the 2024 campaign only, Mehlich-3 extractable P, Fe and Al. Pore water and surface water were analysed by B-WARE without drying for P, Fe, S, Ca, Mg, Na, K, Al, Mn, Si, Cl, NH~4~, NO~3~, pH, alkalinity and total inorganic carbon. The XRF results were reported as element contents (not as oxides) and were used as such.
+
+Drying oxidises Fe^2+^ and re-binds phosphate that was dissolved under reduced conditions, so P-AL and total P in the dried sludge represent the P stock and are largely independent of the redox state on the day of sampling. The pore water is a snapshot that depends on the conditions around the day of sampling. Total organic carbon was not measured in the sludge; C in the sludge was estimated from loss on ignition as OM/1.72, which assumes 58 % C in organic matter. The bank TOC was measured. Because XRF and acid digestion were both available for the sludge, their agreement was quantified (Bland--Altman analysis on log~10~ values; @bland1986) and is reported as part of the results. Total S in the pore water includes organic S; sulfate was not measured separately, and the pore-water S/Cl ratio is therefore an upper bound for the sulfate signature.
+
+## Data analysis
+
+All element contents were converted to mol kg^−1^ dry matter. Ditches were analysed as independent units; the area was included as a random intercept in every regression model because the areas differ systematically in hydrology, soil and management. Unless stated otherwise, tests are two-sided, p-values within an analysis are Holm-corrected [@holm1979], and medians with interquartile ranges (IQR) are reported.
+
+**Enrichment factors (A1).** The enrichment of element X in the sludge relative to the bank was calculated as EF~X~ = (X/Ti)~sludge~ / (X/Ti)~bank~ with titanium as the conservative carrier [@reimann2005], separately against the bank topsoil (0--25 cm) and subsoil (25--50 cm), for P, Fe, S, Ca, Mn and C. Aluminium and niobium were used as alternative carriers to check the sensitivity to the choice of carrier; zirconium was not in the XRF suite. EF = 1 means that the element is present in the same proportion to the mineral matrix as in the bank; EF > 1 indicates enrichment by precipitation, biological uptake or external supply, EF < 1 loss. EFs were tested against 1 with the Wilcoxon signed-rank test and compared between regions and campaign years with the Wilcoxon rank-sum test.
+
+**Mixing model (A2).** The origin of the mineral fraction was estimated per ditch from the inert elements Si, Al, Ti, Ga and Nb, closed to unit sum, by non-negative least squares [@lawson1974] with a sum-to-one constraint, following the composite fingerprinting approach of @collins1997. A two-source model used the bank topsoil and subsoil of the same ditch as end-members. A three-source model added an external end-member whose composition was not measured but estimated once for the whole dataset by minimising the total misfit over all ditches (softmax parameterisation, numerical optimisation); this end-member represents material that is not bank-derived, such as inlet sediment, eroded field soil or in-ditch precipitates. Uncertainty per ditch was obtained by jackknifing over the elements. As an independent check, the centred log-ratio (clr) distance [@aitchison1986] of the sludge to each bank layer was computed and the layer with the smaller distance recorded.
+
+**P pools (A6).** Operational P pools were expressed per kg dry sludge: pore-water P (converted with the moisture content), CaCl~2~-extractable P, P-AL and total P (digestion and XRF). The reactive share was defined as P-AL / total P. The bank was treated in the same way (total P by XRF). Sludge and bank were compared within ditches by paired Wilcoxon tests. Because P-AL also dissolves calcium phosphate, ditches with calcareous sludge (XRF Ca > 1.25 mol kg^−1^, about the 90th percentile) and with brackish pore water (Cl > 8,500 µmol l^−1^) were flagged. For the 2024 bank samples the P saturation index was calculated as P / (Fe + Al) in the Mehlich-3 extract.
+
+**Fe--S--P balance (A4).** Molar Fe/S and Fe/P were computed for the solid phase (digestion and XRF) and the pore water. Free iron, the iron not bound as sulfide, was estimated as Fe − S (a lower bound, because part of the S is organic) on both analytical bases. Pore-water P was related to the solid-phase and pore-water Fe/P ratios by Spearman correlation.
+
+**Sulfur profile (A12).** The S content of the bank topsoil and subsoil and of the sludge was normalised to Ti (XRF, so that the systematic difference between XRF and digestion for S cancels) and to TOC (bank only). The sulfur depletion of the topsoil was expressed as r~S~ = (S/Ti)~topsoil~ / (S/Ti)~subsoil~, where r~S~ < 1 indicates that the oxidised topsoil has lost S relative to the deeper peat, and tested against the subsoil with a paired Wilcoxon test. The S/Fe ratio of the sludge (digestion) was compared with the stoichiometry of FeS (1) and pyrite (2). The bank S content was compared between peat and mineral-rich bank profiles (peat typing of the bank), and the pore-water sulfate excess relative to seawater was estimated as S − 0.052 × Cl (total S as an upper bound for sulfate). Spearman correlations were computed over all ditches and within areas (values centred on the area mean) between r~S~, subsoil S and drainage depth, between sludge S and bank S, and between the pore-water sulfate excess and subsoil S. Pyrite was not determined directly (no acid-volatile or chromium-reducible S), so total S includes organic S.
+
+**Decomposition (A5).** Molar C/P was compared between the sludge and the two bank layers (C/N only for the bank, where N was measured). To test whether the sludge has lost or gained C, P, Fe, S and Ca relative to the bank material from which it was formed, the X/Ti ratio expected from the two-source mixing proportions of A2 was computed per ditch and the observed X/Ti divided by it; a ratio below 1 indicates net loss, above 1 net gain. Ratios were tested against 1 with the Wilcoxon signed-rank test.
+
+**Drivers of P enrichment (A3).** Linear mixed models [@bates2015; @kuznetsova2017] were fitted for log EF~P~ (topsoil carrier Ti) and log P-AL of the sludge with the area as random intercept and the standardised predictors sludge redox potential, water temperature, water depth, sludge thickness, drainage depth, log EF~Fe~, log C/P of the sludge and the pore-water ratios log Ca/Cl, log Mg/Cl and log S/Cl. Redox, temperature, depth and EF~Fe~ were the pre-specified tests of H2 and H3; the other terms are exploratory and Holm-corrected. Variance inflation factors were checked (all ≤ 5). Marginal and conditional R^2^ follow @nakagawa2013 [@ludecke2021]. To separate within-area from between-area relations, the models were refitted with the predictors centred on their area means [@mundlak1978]; the within-area coefficients are reported alongside the overall ones.
+
+**Variance components (A8).** For log EF~P~, log P-AL, log total P and log pore-water P, the variance was partitioned between areas, between ditches within areas and within ditches with a random-intercept model on all available observations (229 ditches, 58--64 of them with a second measurement in 2026). Repeatability was expressed as the standard deviation of the log ratio 2026/2024 and as the corresponding factor.
+
+**External signature (A10).** Pore-water Cl, Mg/Cl, Na/Cl and S/Cl and the P pools of sludge and bank in Assendelft (n = 6) were compared with the other western areas and the east with Wilcoxon rank-sum tests and against the seawater ratios (Mg/Cl 0.097, Na/Cl 0.86, SO~4~/Cl 0.052 on a molar basis).
+
+**Change within ditches (A9).** For the 64 work-package-2 ditches sampled in 2024 and 2026 at the same locations, the change in log P-AL, log total P and log pore-water P was related to the change in sludge redox potential, water temperature, water depth and sludge thickness by Spearman correlation and by a mixed model with the area as random intercept. Management treatments were not analysed here.
+
+**Vegetation response (A11).** The response of submerged vegetation to sludge P-AL was estimated from the vegetation survey of the water zone of the same transect (cover of submerged macrophytes in % and number of submerged species). Three complementary models were fitted with log~2~ P-AL as predictor and the area as random intercept, so that effects are expressed per doubling of P-AL. (i) A logistic mixed model for the presence of submerged vegetation (cover > 0 or at least one species), from which the P-AL at which the population-level probability of presence falls to 0.8 (ED80, the onset of the decline) and to 0.5 (ED50) was derived, with 95 % intervals from 300 parametric bootstrap samples; water depth was added as a sensitivity check. (ii) Piecewise (broken-stick) regression [@toms2003] for the number of species (Poisson mixed model) and for presence (constant probability up to a breakpoint, then a decline), with the breakpoint found by a grid search over the 5th--95th percentile of log~2~ P-AL, a profile-likelihood 95 % interval (deviance within 3.84 of the minimum) and AIC compared with a model without breakpoint (the breakpoint counted as one extra parameter). (iii) Quantile regression at the 90th percentile [@koenker1978; @cade2003] of submerged cover on log~2~ P-AL, which describes the upper envelope of cover when P-AL acts as a limiting factor, with the P-AL at which the envelope reaches zero cover and a 95 % interval from 500 bootstrap samples of ditches within areas. Full results are given in Appendix A.
+
+All analyses were done in R 4.5 [@rcore2025] with data.table, lme4, lmerTest, performance, nnls, quantreg and ggplot2. The code is available (see Data availability).
+
+# Results
+
+## Origin of the sludge (H1)
+
+The inert-element composition of the sludge lies between those of the two bank layers in most ditches (@fig-a2-ratios). In the two-source model the bank topsoil contributed a median 68 % (IQR 31--99 %) of the mineral fraction, and the topsoil was the dominant source in 64 % of the ditches (@tbl-a2-mixing). The compositional check gave the same answer: the sludge was closer in clr distance to the topsoil than to the subsoil in 59 % of the ditches. The two-source model left a considerable misfit (median 0.25 on the closed composition), which the third, externally fitted end-member halved (0.13). The external end-member was quartz-rich and aluminium-poor (Si 0.83, Al 0.16 of the closed sum, against 0.80 and 0.19 in the banks), consistent with sandy field soil or inlet sediment rather than with peat. In the three-source model the median contributions were 39 % topsoil, 21 % subsoil and 23 % external (IQR 6--52 %; @fig-a2-fractions), with a jackknife uncertainty of about 8 % per ditch. The pattern was similar in both regions; in the east the subsoil contribution was smaller (5 %) and the external share larger (31 %).
+
+```{r}
+#| label: a2-run
+#| include: false
+# A2: mengmodel op de inerte elementen Si, Al, Ti, Ga en Nb (Nb in plaats van
+# Zr). NNLS per sloot op de gesloten samenstelling van de minerale fractie,
+# twee bronnen (oever 0-25 en 25-50 cm) en drie bronnen (plus een externe
+# bron waarvan de samenstelling op datasetniveau is geschat); jackknife over
+# de elementen als onzekerheid; clr-afstand als controle op het bestaande
+# resultaat (58% toplaag). Script: R/publicaties/02_a2_mixing.R.
+source('R/publicaties/02_a2_mixing.R', encoding = 'UTF-8')
+```
+
+```{r}
+#| label: fig-a2-ratios
+#| fig-cap: "Si/Al and Ti/Al of the sludge versus the bank topsoil (0–25 cm) and subsoil (25–50 cm)."
+knitr::include_graphics('figures/a2_mixing_ratios.png')
+```
+
+```{r}
+#| label: fig-a2-fractions
+#| fig-cap: "Estimated contribution of the bank topsoil, the bank subsoil and an external, quartz-rich source to the mineral fraction of the sludge (NNLS on Si, Al, Ti, Ga and Nb)."
+knitr::include_graphics('figures/a2_mixing_fractions.png')
+```
+
+```{r}
+#| label: tbl-a2-mixing
+#| tbl-cap: "Mixing-model results per region: median (IQR) of the estimated source contributions and the share of ditches in which the topsoil dominates."
+mix_summary[, .(Region = region, n, `Topsoil (2 sources)` = f_top_2src,
+                `Topsoil-dominated` = sprintf('%.0f%%', 100 * share_top_dominant_2src),
+                `Topsoil (3 sources)` = f_top_3src, `Subsoil (3 sources)` = f_sub_3src,
+                `External (3 sources)` = f_ext_3src,
+                `Nearest layer = topsoil (clr)` = sprintf('%.0f%%', 100 * share_nearest_top_clr))] |>
+  knitr::kable()
+```
+
+## Enrichment of P, Fe and S in the sludge (H3, H4)
+
+Relative to the bank topsoil, the sludge was enriched in all six elements (@fig-a1-ef, @tbl-a1-enrichment). The enrichment was strongest for S (median EF 3.2, IQR 2.4--4.9) and Ca (3.0, 2.1--4.5), followed by Mn (2.2), C (1.8), P (1.3, 1.1--1.6) and Fe (1.2, 1.1--1.4); all medians differed from 1 (p < 0.001) and EF~P~ exceeded 1 in 80 % of the ditches. Against the subsoil only P (1.5) and Mn (1.5) remained enriched; Fe, S and Ca were at parity and C was depleted (0.88). Contrary to H3, the sludge was therefore not depleted in iron: EF~Fe~ was slightly above 1 against the topsoil and about 1 against the subsoil. S and Ca were more strongly enriched in the east than in the west (S 4.3 versus 3.1, Ca 3.8 versus 2.7; Holm-corrected p ≤ 0.01), whereas EF~P~ and EF~Fe~ did not differ between regions. The results were insensitive to the carrier: EFs with Al or Nb agreed with those with Ti (Spearman ρ > 0.92) and gave the same ranking. EF~P~ was higher in ditches sampled in 2024 than in 2025 (1.42 versus 1.19), which may reflect the drier summer of 2025 or the different set of areas sampled in each year.
+
+```{r}
+#| label: a1-run
+#| include: false
+# A1: EF_X = (X/drager)_slib / (X/drager)_oever voor P, Fe, S, Ca, Mn en C
+# (C slib geschat uit gloeiverlies), drager Ti, controle Al en Nb (geen Zr in
+# de XRF). Berekening in R/publicaties/01_a1_enrichment.R (functie
+# bereken_ef()); uitkomsten in tables/a1_enrichment_*.csv.
+source('R/publicaties/01_a1_enrichment.R', encoding = 'UTF-8')
+```
+
+```{r}
+#| label: fig-a1-ef
+#| fig-cap: "Enrichment factors (X/Ti in sludge divided by X/Ti in the bank topsoil) for P, Fe, S, Ca, Mn and C, per region."
+knitr::include_graphics('figures/a1_enrichment_factors.png')
+```
+
+```{r}
+#| label: tbl-a1-enrichment
+#| tbl-cap: "Enrichment factors (carrier Ti) of the sludge relative to the bank layers: median (IQR), share of ditches with EF > 1 and Wilcoxon test against 1 (Holm-corrected)."
+ef_summary[carrier == 'Ti', .(Layer = labels_laag[as.character(layer)], Element = element, n,
+                              `Median (IQR)` = sprintf('%.2f (%.2f-%.2f)', median, q25, q75),
+                              `Share > 1` = sprintf('%.0f%%', 100 * share_gt1),
+                              p = format.pval(p_holm, digits = 2, eps = 1e-3))] |>
+  knitr::kable()
+```
+
+The modest enrichment in total P contrasts with a large shift in P availability (@fig-a6-pools, @tbl-a6-pools). Total P (XRF) was the same in sludge and bank topsoil (median 44 versus 46 mmol kg^−1^; paired p = 0.74), but P-AL was 4.3 times higher in the sludge (6.8 versus 1.4 mmol kg^−1^) and CaCl~2~-extractable P 3.1 times (0.30 versus 0.10 mmol kg^−1^). The reactive share of total P was 16 % (IQR 11--23 %) in the sludge against 3 % (2--5 %) in the bank, a within-ditch ratio of 5.2 (p < 0.001; @fig-a6-reactive). Pore-water P corresponded to 0.82 mmol kg^−1^ dry sludge, about 12 % of P-AL. The non-reactive pool was accordingly smaller in the sludge than in the bank (32 versus 44 mmol kg^−1^). The reactive share was higher in the west than in the east (median 17 % versus 11 %) and highest in the 19 western ditches with calcareous sludge (27 %) and the 33 brackish ditches (22 %), where P-AL also dissolves calcium-bound P; in the six calcareous eastern ditches the reactive share was only 2 %. The Mehlich-3 P saturation index of the bank (2024 samples) was low throughout, median 0.007 in the topsoil and 0.004 in the subsoil, with no regional difference.
+
+```{r}
+#| label: a6-run
+#| include: false
+# A6: P-pools in mmol P/kg DS (poriewater omgerekend met het vochtgehalte van
+# het slib), reactief = P_AL / P_tot (slib: destructie; oever: XRF),
+# niet-reactief = P_tot - P_AL, P_CaCl2 / P_AL. Kalkrijk = XRF-Ca > 1,25 mol/kg,
+# brak = poriewater Cl > 8.500 umol/l. PSI = P / (Fe + Al) in Mehlich-3, alleen
+# oever 2024 (geen oxalaat). Script: R/publicaties/03_a6_p_pools.R.
+source('R/publicaties/03_a6_p_pools.R', encoding = 'UTF-8')
+```
+
+```{r}
+#| label: fig-a6-pools
+#| fig-cap: "Operational P pools (pore water, CaCl2, AL, total) in sludge and bank."
+knitr::include_graphics('figures/a6_p_pools.png')
+```
+
+```{r}
+#| label: fig-a6-reactive
+#| fig-cap: "Reactive share of total P (P-AL / total P) in sludge and bank layers per region; symbols mark calcareous or brackish sludge where P-AL also dissolves calcium phosphate."
+knitr::include_graphics('figures/a6_p_reactive.png')
+```
+
+```{r}
+#| label: tbl-a6-pools
+#| tbl-cap: "P pools in sludge and bank topsoil (median, mmol P/kg dry matter), the median within-ditch ratio and the paired Wilcoxon test (Holm-corrected)."
+tests[, .(Pool = pool, n, `Sludge` = signif(median_sludge, 3), `Bank 0-25 cm` = signif(median_bank_top, 3),
+          `Ratio sludge : bank` = round(ratio_median, 2), p = format.pval(p_holm, digits = 2, eps = 1e-3))] |>
+  knitr::kable()
+```
+
+The iron in the sludge is largely bound by sulfur (@fig-a4-ratios). On the basis of the acid digestion the molar Fe/S ratio was 0.55 (IQR 0.42--0.88): S exceeded Fe in 81 % of the ditches, so that the free iron estimate was zero in most of them. Only in the east, where Fe/S was 0.88 and the pore-water Fe/S 3.2, did 40 % of the ditches have iron in excess of sulfur. The solid-phase Fe/P ratio was 9.2 (west 8.1, east 12.2; p < 0.001), far above the threshold of 1 at which P binding is considered exhausted, but the pore-water Fe/P was 0.37 and lay below 1 in 66 % of the ditches (west 77 %, east 29 %). The two analytical methods differed systematically (@fig-a4-bland-altman, @tbl-a4-bland-altman): XRF gave 1.51 times the Fe, 1.15 times the P and 0.58 times the S of the digestion, with 95 % limits of agreement of a factor 1.3 to 1.7 and Spearman ρ ≥ 0.92. On the XRF basis the Fe/S ratio was 1.46 and 31 % of the iron was free. The qualitative conclusion is the same on either basis, but the quantity of free iron depends on which S determination is trusted, and this uncertainty is carried through the discussion.
+
+```{r}
+#| label: a4-run
+#| include: false
+# A4: molaire Fe/S en Fe/P in de vaste fase (destructie en XRF) en in het
+# poriewater; vrij Fe = Fe_tot - S_tot (ondergrens, S deels organisch), op
+# destructie- en XRF-basis; Bland-Altman XRF tegen destructie (log10) voor Fe, P
+# en S; poriewater-P tegen Fe/P. Script: R/publicaties/04_a4_fe_s_p.R.
+source('R/publicaties/04_a4_fe_s_p.R', encoding = 'UTF-8')
+```
+
+```{r}
+#| label: fig-a4-ratios
+#| fig-cap: "Molar Fe/S and Fe/P in the solid phase and pore water of the sludge."
+knitr::include_graphics('figures/a4_fe_s_p_ratios.png')
+```
+
+```{r}
+#| label: fig-a4-bland-altman
+#| fig-cap: "Agreement between XRF and acid digestion for Fe, P and S in the sludge (Bland-Altman on log10 scale)."
+knitr::include_graphics('figures/a4_bland_altman.png')
+```
+
+```{r}
+#| label: tbl-a4-bland-altman
+#| tbl-cap: "XRF relative to acid digestion in the sludge: mean ratio, 95% limits of agreement and Spearman correlation."
+ba[, .(Element = element, n, `XRF : digestion` = round(bias_factor, 2),
+       `Limits of agreement` = sprintf('%.2f-%.2f', loa_low, loa_high), rho = round(rho, 2))] |>
+  knitr::kable()
+```
+
+The organic matter of the sludge was not more decomposed than the bank topsoil in terms of C/P (@fig-a5-cp). The molar C/P of the sludge (561, IQR 440--679) lay between that of the topsoil (379) and the subsoil (1006), 1.35 times the topsoil value (p < 0.001) and half the subsoil value. The bank C/N was 12 in both layers and did not differ between regions. Compared with the composition expected from mixing of the two bank layers in the proportions of A2, the sludge contained per unit Ti 13 % more C, 36 % more P, 6 % more Fe, 51 % more S and 51 % more Ca (all medians > 1, p < 0.001; @fig-a5-obs-exp). The sludge has thus gained rather than lost carbon relative to its mineral matrix, and the gain in P exceeds the gain in C: the lower C/P of the sludge compared with the subsoil is due to P accumulation rather than to C loss. In the east the C and Fe gains were absent (1.08 and 0.94) and the S and Ca gains larger (1.81 and 1.58).
+
+```{r}
+#| label: a5-run
+#| include: false
+# A5: C/P (slib: C uit gloeiverlies) en C/N (alleen oever; geen N-totaal in
+# slib) per compartiment; verlies of winst van C, P, Fe, S en Ca ten opzichte
+# van Ti vergeleken met de verwachting uit het tweebronnenmengmodel.
+# Script: R/publicaties/05_a5_decomposition.R.
+source('R/publicaties/05_a5_decomposition.R', encoding = 'UTF-8')
+```
+
+```{r}
+#| label: fig-a5-obs-exp
+#| fig-cap: "Observed X/Ti of the sludge relative to the value expected from mixing of the bank layers (A2): values below 1 indicate net loss, above 1 net gain."
+knitr::include_graphics('figures/a5_observed_expected.png')
+```
+
+```{r}
+#| label: fig-a5-cp
+#| fig-cap: "Molar C/P and C/N of sludge and bank layers."
+knitr::include_graphics('figures/a5_cp_ratio.png')
+```
+
+## Sulfur from the bank to the sludge (H6)
+
+The bank profile was strongly stratified in sulfur (@fig-a12-sulfur, @tbl-a12-sulfur). The subsoil (25--50 cm) contained 0.29 mol S kg^−1^ (IQR 0.17--0.40), 2.4 times as much as the topsoil (0.12, 0.08--0.19). Normalised to the mineral matrix, the topsoil had lost two thirds of its S relative to the subsoil (r~S~ 0.32, IQR 0.16--0.54; below 1 in 92 % of the ditches, p < 0.001). The depletion was also visible per unit organic carbon (S/TOC 0.0068 versus 0.0112 mol mol^−1^), so it is not a dilution by fresh organic matter. The subsoil was rich in S in peat profiles (median 0.33--0.39 mol kg^−1^ across the three trophic classes) and about half as rich in mineral-rich profiles (0.11--0.19; p < 0.001), and the topsoil depletion was strongest where the subsoil held most S (r~S~ 0.17--0.22 in peat against 0.49--0.56 in mineral-rich profiles). The sludge had the S/Ti ratio of the subsoil (EF~S~ against the subsoil 0.99, IQR 0.53--2.06), and the enrichment of S against the topsoil (EF~S~ 3.2) mirrored the depletion of the topsoil (1/r~S~ 3.1). Sludge S followed bank S over all ditches (ρ 0.68 with the topsoil, 0.60 with the subsoil) and within areas (ρ 0.37 and 0.34; Holm-corrected p < 0.001).
+
+In the sludge, S exceeded Fe in 81 % of the ditches on the digestion basis, and the median S/Fe of 1.82 (west 1.93, east 1.13; p < 0.001) was close to the stoichiometry of pyrite. In 39 % of the ditches (west 44 %, east 23 %) S/Fe exceeded 2, so that part of the S must be present in another form, such as organic S. The bank was acidic (pH-CaCl~2~ 4.8 in the topsoil and 4.9 in the subsoil; 4.3 in the east), the sludge much less so (6.2). The pore water showed no general sulfate excess: S/Cl was below the seawater ratio in 65 % of the ditches (median 0.038 against 0.052). The sulfate excess was correlated with subsoil S over all ditches (ρ 0.25, p < 0.001) but not within areas (ρ −0.01). Drainage depth was only weakly related to the sulfur profile: deeper drainage went with less S in the subsoil (within areas ρ −0.14, p = 0.03) and a smaller contrast between topsoil and subsoil (ρ 0.13, p = 0.05), neither of which remained significant after Holm correction.
+
+```{r}
+#| label: a12-run
+#| include: false
+# A12: zwavel in het profiel oever -> slib (rol van pyriet): S/Ti en S/TOC per
+# oeverlaag, S-verarming toplaag r_S = (S/Ti)top / (S/Ti)sub, S/Ti slib, S/Fe
+# slib (destructie) tegen FeS en FeS2, Fe/S oever, sulfaatoverschot poriewater
+# t.o.v. zeewater, veen tegen mineraalrijk, correlaties met drooglegging
+# (totaal en binnen gebied). Script: R/publicaties/17_a12_sulfur.R.
+source('R/publicaties/17_a12_sulfur.R', encoding = 'UTF-8')
+```
+
+```{r}
+#| label: fig-a12-sulfur
+#| fig-cap: "Sulfur from bank to sludge. A: S/Ti (XRF) in the bank topsoil (0–25 cm), bank subsoil (25–50 cm) and sludge per region (log scale). B: molar S/Fe of the sludge (acid digestion); dashed lines give the stoichiometry of FeS (1) and pyrite, FeS2 (2)."
+knitr::include_graphics('figures/a12_sulfur_profile.png')
+```
+
+```{r}
+#| label: tbl-a12-sulfur
+#| tbl-cap: "Sulfur in bank and sludge: median (IQR) for all ditches and per region, with the Holm-corrected Wilcoxon test between regions. S contents and S/Ti from XRF, S/Fe of the sludge from the acid digestion; r_S = (S/Ti) topsoil / (S/Ti) subsoil."
+lab12 <- c(
+  xrf_S_top = 'S bank 0-25 cm (mol/kg)', xrf_S_sub = 'S bank 25-50 cm (mol/kg)', sed_S = 'S sludge (mol/kg)',
+  S_Ti_top = 'S/Ti bank 0-25 cm', S_Ti_sub = 'S/Ti bank 25-50 cm', S_Ti_sed = 'S/Ti sludge',
+  r_S = 'r_S (topsoil / subsoil)', EF_S_top = 'EF_S against topsoil', EF_S_sub = 'EF_S against subsoil',
+  S_TOC_top = 'S/TOC bank 0-25 cm', S_TOC_sub = 'S/TOC bank 25-50 cm',
+  Fe_S_top = 'Fe/S bank 0-25 cm', Fe_S_sub = 'Fe/S bank 25-50 cm', S_Fe_sed = 'S/Fe sludge (digestion)',
+  S_Cl_pw = 'S/Cl pore water', pH_CaCl2_top = 'pH-CaCl2 bank 0-25 cm', pH_CaCl2_sub = 'pH-CaCl2 bank 25-50 cm',
+  sed_pH = 'pH-CaCl2 sludge'
+)
+t12 <- s_summary[variable %in% names(lab12)][, `:=`(variable = as.character(variable), region = as.character(region))]
+t12[, cel := sprintf('%s (%s-%s)', signif(median, 3), signif(q25, 3), signif(q75, 3))]
+t12 <- dcast(t12, variable ~ region, value.var = 'cel')[
+  unique(s_summary[, .(variable = as.character(variable), p_holm)]), on = 'variable', nomatch = NULL]
+t12 <- t12[match(names(lab12), variable)]
+t12[, .(Variable = lab12[variable], All = all, West = west, East = east,
+        `p (west vs east)` = fifelse(p_holm < 0.001, '< 0.001', sprintf('%.3f', p_holm)))] |>
+  knitr::kable()
+```
+
+## Drivers of P enrichment (H2–H5)
+
+The enrichment of P in the sludge was explained almost entirely by the enrichment of iron (@fig-a3-coefs, @tbl-a3-fit). In the mixed model for log EF~P~ (219 ditches, 34 areas) the fixed effects explained 53 % of the variance (conditional R^2^ 0.60) and only 14 % of the variance lay between areas. log EF~Fe~ had a standardised effect of +0.30 per SD (p < 0.001) and log C/P of −0.11 (p < 0.001); the pre-specified conditions in the ditch, redox potential (−0.01), water depth (−0.02), water temperature (+0.02) and drainage depth, had no detectable effect, nor had the pore-water ion ratios. The within-area coefficients were the same (EF~Fe~ +0.28, C/P −0.14), so the relation is not an artefact of area differences.
+
+P-AL of the sludge behaved differently. Its mixed model had a marginal R^2^ of only 0.13 but a conditional R^2^ of 0.79, with 76 % of the variance between areas. Within the fixed effects, pore-water Mg/Cl (+0.34 per SD, p < 0.001), Ca/Cl (−0.32, p = 0.009) and C/P of the sludge (−0.19, p < 0.001) were the only significant terms; redox potential, temperature, water depth, drainage depth and EF~Fe~ were not. The Mg/Cl and Ca/Cl terms are collinear (VIF 5.0 and 3.6) and together describe a water type: P-AL is high where the pore water is magnesium-rich relative to calcium, which is the signature of brackish and sulfate-reduced water in the western polders. Within areas the same terms remained (Mg/Cl +0.30, Ca/Cl −0.26, C/P −0.17). The conditions in the ditch on the day of sampling (H2) therefore explain neither the enrichment nor the availability of P.
+
+```{r}
+#| label: a3-run
+#| include: false
+# A3: log(EF_P) en log(P-AL slib) ~ redox + waterdiepte + slibdikte +
+#   watertemperatuur + log(EF_Fe) + log(C/P) + log(Ca/Cl) + log(Mg/Cl) +
+#   log(S/Cl) + drooglegging + (1 | gebied); z-scores, VIF, R2 marginaal en
+#   conditioneel (Nakagawa). Vooraf gekozen: redox, watertemperatuur,
+#   waterdiepte, log(EF_Fe); overige termen Holm. Binnen-gebiedseffecten via
+#   per gebied gecentreerde predictoren (Mundlak).
+#   Script: R/publicaties/06_a3_mixed_model.R.
+source('R/publicaties/06_a3_mixed_model.R', encoding = 'UTF-8')
+```
+
+```{r}
+#| label: fig-a3-coefs
+#| fig-cap: "Standardised effects on P enrichment of the sludge (mixed model, area as random effect)."
+knitr::include_graphics('figures/a3_mixed_model_coefs.png')
+```
+
+```{r}
+#| label: tbl-a3-fit
+#| tbl-cap: "Fit of the mixed models: marginal and conditional R2 and the share of variance between areas (ICC)."
+fit_tab[, .(Response = response, n, Areas = n_area, `R2 marginal` = round(r2_marginal, 2),
+            `R2 conditional` = round(r2_conditional, 2), `ICC area` = round(icc_area, 2))] |>
+  knitr::kable()
+```
+
+The variance partitioning confirms this contrast (@fig-a8-variance). For P-AL of the sludge 79 % of the variance lay between areas, 15 % between ditches within areas and 6 % within ditches; for total P the shares were 54, 36 and 10 %. EF~P~, by contrast, varied mostly between ditches (37 %) and within ditches (49 %), with only 14 % between areas; the within-ditch component includes the laboratory difference between the 2024 and 2026 bank samples. Pore-water P was 61 % area and 37 % within ditch, reflecting its dependence on the conditions at the time of sampling. The repeat sampling of 64 ditches gave a repeatability factor of 1.21 for P-AL, 1.14 for total P, 1.34 for EF~P~ and 1.54 for pore-water P (one SD of the log ratio 2026/2024). Differences between areas in sludge P-AL of a factor 2 or more are therefore well outside the measurement noise.
+
+```{r}
+#| label: a8-run
+#| include: false
+# A8: y ~ 1 + (1 | gebied) + (1 | sloot) op log-schaal; binnen-slootvariantie
+# uit de WP2-sloten die in 2024 en 2026 op dezelfde locaties zijn bemonsterd.
+# Herhaalbaarheid 2026/2024 in tables/a8_repeatability_wp2.csv.
+# Script: R/publicaties/07_a8_variance.R.
+source('R/publicaties/07_a8_variance.R', encoding = 'UTF-8')
+```
+
+```{r}
+#| label: fig-a8-variance
+#| fig-cap: "Partitioning of the variance of P enrichment, P-AL, total P and pore-water P of the sludge between areas, between ditches within areas and within ditches (repeat sampling 2024 and 2026)."
+knitr::include_graphics('figures/a8_variance_components.png')
+```
+
+The clearest external signature was found in Assendelft (@fig-a10-ratios, @fig-a10-p). Its pore water had a median Cl concentration of 36,500 µmol l^−1^, fourteen times that of the other western areas (2,590) and the east (2,170). The Mg/Cl ratio (0.097) was exactly the seawater ratio, against 0.33 elsewhere, and Na/Cl (0.74) was close to seawater (0.86); S/Cl (0.0017) was thirty times lower than the seawater sulfate ratio, which means that the sulfate of the marine water has been reduced almost completely. Both the sludge and the bank of Assendelft were P-rich: P-AL of the sludge was 17.2 mmol kg^−1^ against 7.8 in the other western areas and 2.7 in the east, total P of the sludge 237 against 42 and 28 mmol kg^−1^, and P-AL of the bank topsoil 17.3 against 1.4 and 1.1 mmol kg^−1^ (all Holm-corrected p < 0.04). Exchangeable Ca and Mg of the bank did not differ. The P enrichment in Assendelft is thus not confined to the sludge but is a property of the whole soil profile, consistent with a marine, sulfide-rich seepage source in which P has been mobilised over the long term.
+
+```{r}
+#| label: a10-run
+#| include: false
+# A10: poriewater Cl, Mg/Cl, Na/Cl, S/Cl (totaal-S als sulfaat) en P in oever en
+# slib: Assendelft (n = 6) tegen de overige westelijke gebieden en het oosten;
+# Wilcoxon met Holm. Script: R/publicaties/08_a10_assendelft.R.
+source('R/publicaties/08_a10_assendelft.R', encoding = 'UTF-8')
+```
+
+```{r}
+#| label: fig-a10-ratios
+#| fig-cap: "Pore-water Cl, Mg/Cl, Na/Cl and S/Cl in Assendelft compared with the other western areas and the east; dashed lines give the seawater ratios."
+knitr::include_graphics('figures/a10_assendelft_ratios.png')
+```
+
+```{r}
+#| label: fig-a10-p
+#| fig-cap: "P pools in sludge and bank topsoil in Assendelft compared with the other western areas and the east."
+knitr::include_graphics('figures/a10_assendelft_p.png')
+```
+
+The repeat sampling offers a within-ditch test of H2 that is free of area effects (@fig-a9-change). Between 2024 and 2026 the sludge P-AL of the 64 ditches decreased by a median 9 % (p = 0.011, Holm-corrected 0.056), total P by 10 % (p < 0.001) and pore-water P by 43 % (p < 0.001), while the sludge redox potential (+6 mV), water depth (+1 cm) and sludge thickness (−2 cm) did not change and the water temperature was 1.2 °C lower. The change in P-AL was not related to the change in redox potential (Spearman ρ = −0.12) or temperature (0.06), nor to the changes in depth or sludge thickness, and the mixed model on the changes had no significant terms. The changes are thus a year effect common to all ditches, probably linked to the wetter 2024 and the drier 2025--2026 seasons, rather than a response to the local redox conditions.
+
+```{r}
+#| label: a9-run
+#| include: false
+# A9: log(P-AL 2026 / 2024) tegen delta redox en delta watertemperatuur binnen
+# de sloot (WP2, zelfde locaties); Spearman en delta ~ z_redox + z_temp +
+# (1 | gebied). Beheer alleen als kleur. Script: R/publicaties/09_a9_wp2_change.R.
+source('R/publicaties/09_a9_wp2_change.R', encoding = 'UTF-8')
+```
+
+```{r}
+#| label: fig-a9-change
+#| fig-cap: "Change in sludge P-AL between 2024 and 2026 in the WP2 ditches against the change in sludge redox and water temperature at the same locations."
+knitr::include_graphics('figures/a9_wp2_change.png')
+```
+
+## Consequences for P release and aquatic vegetation
+
+Pore-water P, the pool that is directly available to the water column, followed the P-AL stock of the sludge (Spearman ρ = 0.58 in the west and 0.36 in the east) and was only weakly related to the solid-phase Fe/P ratio (ρ = −0.14 and −0.30) and not at all to the free iron estimate. The pore-water Fe/P ratio was below 1 in two thirds of the ditches, and in three quarters of the western ditches: on release to the water column the dissolved iron cannot bind the dissolved P, and the sludge acts as a net P source whenever the overlying water is reduced or the sludge is resuspended. Submerged vegetation was present in 131 of the 226 ditches with a vegetation survey, and its occurrence declined steadily with the P-AL of the sludge (@fig-a11-threshold, @tbl-a11-threshold). The odds of finding submerged vegetation fell by 80 % per doubling of P-AL (odds ratio 0.20, p < 0.001); water depth did not change this. The probability of presence dropped below 0.8 at 4.4 mmol P kg^−1^ (95 % interval 3.0--5.9; 31 mg P~2~O~5~ per 100 g) and below 0.5 at 8.0 mmol kg^−1^ (6.3--10.3; 57 mg per 100 g). The number of submerged species declined slowly below a breakpoint of 7.7 mmol kg^−1^ (profile interval 3.0--9.9; 54 mg per 100 g; 21 % fewer species per doubling) and steeply above it (82 % fewer per doubling); the broken-stick model was better than a log-linear decline (ΔAIC = 8). There was no evidence for a plateau at low P-AL: a model with a constant probability of presence up to a breakpoint was not better than the log-linear logistic model (ΔAIC = +0.8), and the upper envelope of cover (90th percentile) fell by 23 percentage points per doubling from the lowest P-AL onwards, reaching zero at about 20 mmol kg^−1^ (18--21). Below 3.8 mmol kg^−1^ (27 mg per 100 g) nearly all ditches had submerged vegetation (96 %, median 3 species, median cover 30 %); between 3.8 and 7.7 mmol kg^−1^ this fell to 59 % with a median of one species and no cover; above 15 mmol kg^−1^ only 18 % of ditches had any submerged plants (@tbl-a11-classes).
+
+The response is therefore a transition zone rather than a sharp tipping point, running from about 4 to 8 mmol P kg^−1^ (30--57 mg P~2~O~5~ per 100 g). The median sludge P-AL in this dataset (6.8 mmol kg^−1^, 48 mg per 100 g) lies inside that zone, close to its upper end, and the median bank topsoil (1.4 mmol kg^−1^, 10 mg per 100 g) lies far below it. Eroded bank material therefore does not bring the ditch into the transition zone by itself; it is the transformation of P in the sludge that does.
+
+```{r}
+#| label: a11-run
+#| include: false
+# A11: aanwezigheid, soortenaantal en bedekking van ondergedoken waterplanten
+#   tegen log2(P-AL slib): logistische GLMM (ED80, ED50), broken-stick (Poisson
+#   en logistisch), 90e-percentiel kwantielregressie; gebied als random effect.
+#   Script: R/publicaties/16_a11_vegetation_threshold.R.
+source('R/publicaties/16_a11_vegetation_threshold.R', encoding = 'UTF-8')
+```
+
+```{r}
+#| label: fig-a11-threshold
+#| fig-cap: "Submerged vegetation against the P-AL of the sludge (log scale; upper axis in mg P2O5 per 100 g). A: number of submerged species with the broken-stick Poisson fit, breakpoint (dashed) and its profile-likelihood interval (shaded). B: share of ditches with submerged vegetation per decile of P-AL (point size = n), the logistic fit (solid), the flat-then-decline fit (dotted) with its breakpoint (dashed, shaded interval) and the ED80 and ED50 (grey dotted). C: submerged cover with the 90th-percentile quantile regression and the P-AL at which it reaches zero (dashed, shaded interval)."
+knitr::include_graphics('figures/a11_vegetation_threshold.png')
+```
+
+```{r}
+#| label: tbl-a11-threshold
+#| tbl-cap: "Thresholds of sludge P-AL for submerged vegetation from the three approaches (n = 226 ditches), in mmol P per kg and mg P2O5 per 100 g with 95 % intervals. AIC: model without breakpoint versus with breakpoint."
+res[, .(Method = method, Response = response,
+        `P-AL (mmol/kg)` = sprintf('%.1f (%.1f-%.1f)', threshold_mmol, ci_low_mmol, ci_high_mmol),
+        `P-AL (mg P2O5/100 g)` = sprintf('%.0f (%.0f-%.0f)', threshold_mg_p2o5, ci_low_mg_p2o5, ci_high_mg_p2o5),
+        `AIC linear` = round(aic_linear, 1), `AIC breakpoint` = round(aic_threshold, 1))] |>
+  knitr::kable()
+```
+
+# Discussion
+
+**Origin.** The inert-element composition shows that the mineral fraction of the sludge is derived predominantly from the bank, and more from the oxidised topsoil than from the deeper peat, which supports H1. The quartz-rich external end-member that explains the remaining misfit points to sandy material from the fields or from inlet water, and in the east, where the peat is thin and sand is close to the surface, it contributes about a third. The conclusion rests on the assumption that Si, Al, Ti, Ga and Nb behave conservatively during erosion and deposition; biogenic silica from diatoms would bias the external share upwards, which is one reason not to over-interpret the 23 %.
+
+**Enrichment without iron loss.** The sludge is enriched in P, S, Ca, Mn and C relative to the mineral matrix of the topsoil, but not depleted in iron, so H3 is rejected in its original form. Iron is not lost from the sludge; it is converted. The S enrichment of a factor 3 and the Fe/S ratio below 1 on the digestion basis show that the iron is present largely as sulfide, which has no P-binding capacity, and the P that the sludge has gained from the bank has not been retained by iron but has become extractable. This matches the mechanism of sulfate-induced eutrophication described for fens [@lamers1998; @smolders2006]: the Fe/P ratio of the solid phase (9) is high, but the ratio that matters for release, that of the pore water, is below the threshold of 1 in most ditches [@geurts2008]. The strong coupling between EF~P~ and EF~Fe~ (R^2^ 0.5) indicates that P and Fe are still transported and deposited together, presumably as Fe(III)-phosphate or P sorbed on iron oxides eroded from the aerobic topsoil, and that the decoupling happens afterwards, in the sludge.
+
+**A sulfur cycle between bank and sludge.** The sulfur that binds the iron in the sludge does not have to be imported; most of it can be explained by the bank itself, which supports H6. The peat below 25 cm holds two to three times as much S per unit mineral matrix as the drained topsoil, and more in true peat than in mineral-rich profiles, consistent with pyrite and organic S that accumulated under reduced conditions. In the oxidised topsoil two thirds of this S has gone, also per unit carbon, which is the signature of the oxidation of pyrite and organic S after drainage <!-- TODO: reference pyrite oxidation in drained peat -->. The sludge recovers exactly the S/Ti of the subsoil, and its S enrichment against the topsoil is the mirror image of the topsoil depletion. The simplest explanation is a cycle within the ditch profile: S is oxidised to sulfate in the drained bank, transported to the ditch with drainage water and eroded material, and reduced again in the sludge, where it binds the iron as FeS and, judging from an S/Fe close to 2, largely as pyrite. In this cycle drainage plays a double role, because it supplies both the eroded P-bearing material (H1) and the sulfate that later deprives that material of its P-binding capacity. Within areas, deeper drainage went with less S at 25--50 cm and a smaller topsoil--subsoil contrast, as expected when the oxidation front reaches deeper, but these relations were weak and not significant after correction; the measured drainage depth is a single value, whereas pyrite oxidation integrates decades of lowered water tables. The pore water did not show a general sulfate excess over seawater, which is expected when the supplied sulfate is reduced in the sludge almost as fast as it arrives. Brackish seepage, as in Assendelft, is a second, regional sulfate source, but in most ditches the sulfate excess was below the seawater ratio, and the bank S profile is the more general explanation. The low pH of the eastern banks is more likely due to the oligotrophic peat itself than to pyrite oxidation, because pH was not related to bank S within areas. Whether the sulfur in the sludge is present as pyrite, iron monosulfide or organic S cannot be decided from total S; acid-volatile and chromium-reducible S should be measured in future surveys.
+
+**Accumulation, not decay.** H4 is supported for accumulation but not for decay. The sludge contains more C per unit Ti than mixing of the bank layers predicts, and its C/P is lower than that of the subsoil because P has accumulated, not because C has been lost. Fresh organic matter from the vegetation and from the eroded topsoil evidently enters the sludge faster than it is mineralised under the reduced conditions. The C estimate for the sludge is based on loss on ignition and a fixed conversion factor, which is a limitation; TOC in the sludge should be measured in future surveys.
+
+**Conditions in the ditch.** Neither the enrichment nor the availability of P was related to the redox potential, temperature or depth measured on the day of sampling, and the within-ditch changes over two years were not related to the changes in these conditions either. H2 is therefore not supported by this dataset. This does not mean that reduction is unimportant: nearly all sludges were strongly reduced (median −176 mV at pH 7), so the range of conditions may simply have been too narrow, and a single measurement is a poor proxy for the seasonal redox history. The drier summer of 2025 and the lower pore-water P in 2026 suggest that the seasonal water balance acts on all ditches together.
+
+**Regional patterns and external supply.** Three quarters of the variance in sludge P-AL lies between areas, and the water type of the pore water is its best predictor. This points to the hydrochemistry of the area, the balance between calcium-rich inlet or seepage water and magnesium- and sulfate-rich brackish water, as the regional control on P availability, in line with the role of sulfate [@lamers1998] and of alkaline inlet water [@roelofs1991] in the Dutch peat districts. Assendelft shows the extreme case: marine water, complete sulfate reduction and a soil profile that is enriched in P from top to bottom. H5 is supported for the brackish polders. In the iron-rich east the reactive share of P is low and the pore-water Fe/P high, and there the sludge is less of a P source.
+
+**A transition zone, not a tipping point.** Submerged vegetation responds to the P-AL of the sludge along a continuous gradient: the probability of presence falls from 0.8 to 0.5 between about 4 and 8 mmol P kg^−1^, the loss of species accelerates above 8 mmol kg^−1^, and the maximum attainable cover declines from the lowest P-AL onwards. A single threshold value should therefore be read as a point within this zone, chosen for its purpose: about 4 mmol kg^−1^ (30 mg P~2~O~5~ per 100 g) as the level below which submerged vegetation is nearly always present, and about 8 mmol kg^−1^ (57 mg per 100 g) as the level above which it is more often absent than present. Half of the ditches in this survey already lie above the lower limit, and the eastern ditches on thin peat are the main exception.
+
+**Implications for management.** Because the sludge mineral matrix is bank material, measures that reduce bank erosion, such as fencing, gentler slopes and a smaller drainage depth, reduce the supply of P to the ditch at the source. A smaller drainage depth has a second benefit where the peat contains pyrite: it limits the oxidation of sulfur in the bank and thereby the supply of the sulfate that binds the iron in the sludge. Dredging removes the accumulated reactive P but not the hydrochemical conditions that make it available; in brackish and sulfate-rich areas the new sludge will become P-rich again. Where the P stock of the sludge exceeds the vegetation threshold by a factor of two, as in the median ditch here, dredging combined with bank protection is the only combination that can bring the ditch below it.
+
+**Limitations.** The survey is a single measurement per ditch in one growing season, and the areas differ in many respects at once, so that regional and hydrochemical effects cannot be separated from land use and management. The bank was sampled once, in 2024 or 2025, with a laboratory shift between campaigns that affects TOC and clay but not P-AL; the enrichment factors use the XRF of the same campaign and are not affected. XRF and acid digestion disagree by a factor 1.5 for Fe and 0.6 for S, and the amount of free iron depends on which is used; the direction of the conclusions does not. Carbon in the sludge was estimated from loss on ignition. Pyrite was not measured directly: the sulfur analysis rests on total S, which includes organic S, and the interpretation of the bank S profile as pyrite oxidation is inferred from the depth pattern, not from S speciation. The external end-member of the mixing model is a statistical construct, not a measured source.
+
+# Conclusions
+
+- The mineral fraction of the sludge in peat-meadow ditches is eroded bank material, mostly from the oxidised topsoil (median two-source share 68 %), with a quartz-rich external contribution of roughly a quarter.
+- Relative to that bank material the sludge is enriched in P (1.3 times), S (3 times), Ca (3 times) and C, but not depleted in iron. The iron is bound by sulfur: S exceeds Fe in four fifths of the sludges.
+- The sulfur comes largely from the bank itself. The drained topsoil has lost two thirds of the S that the deeper peat holds, as expected from oxidation of pyrite and organic S, and the sludge regains exactly the S content of the subsoil, with an S/Fe close to that of pyrite. Drainage thus supplies both the P-bearing bank material and the sulfate that strips it of its P-binding capacity.
+- Total P in sludge and bank topsoil is the same, but P-AL is four times higher in the sludge and the reactive share of P five times higher. P accumulates in the sludge; the organic matter is not more decomposed than the topsoil.
+- P enrichment is explained by iron enrichment, not by the redox potential, temperature or depth of the ditch. P availability is explained by the water type of the area: it is highest where the pore water is brackish and sulfate-reduced, and three quarters of its variance lies between areas.
+- Reducing bank erosion addresses the source of the sludge; dredging addresses its reactive P stock. In brackish, sulfate-rich areas neither will suffice without changing the hydrochemistry.
+
+# Data availability
+
+The field and laboratory data were collected in the VeeST project and are held by the Nutriënten Management Instituut on behalf of the project partners and the participating water boards; access is subject to their agreement [TODO: arrangements]. The R scripts that produce all analyses, tables and figures in this paper are available in the project repository [TODO: public repository and DOI].
+
+# Appendix A: estimation of the vegetation response to sludge P-AL
+
+The vegetation survey recorded, per ditch and in the same year as the sludge sampling, the cover of submerged macrophytes in the water zone (%) and the number of submerged species. Of the 229 ditches, 226 had both a vegetation survey and a sludge P-AL value. P-AL was log~2~-transformed so that all slopes are per doubling of P-AL; 1 mmol P kg^−1^ corresponds to 7.1 mg P~2~O~5~ per 100 g.
+
+*Presence.* A binomial mixed model (lme4, Laplace approximation) with log~2~ P-AL as fixed effect and the area as random intercept. The P-AL at which the population-level probability equals p was computed as (logit p − intercept) / slope; 95 % intervals are the 2.5 and 97.5 percentiles of 300 parametric bootstrap replicates. The flat-then-decline variant replaced the linear term by a hinge, max(0, log~2~ P-AL − b), with b found by a grid search over 61 values between the 5th and 95th percentile of log~2~ P-AL.
+
+*Number of species.* A Poisson mixed model with a linear term and a hinge term; for each candidate breakpoint the model was refitted and the breakpoint with the lowest deviance kept. The profile-likelihood interval contains all candidate breakpoints with a deviance within 3.84 of the minimum. The AIC of the breakpoint model was penalised by two for the estimated breakpoint.
+
+*Cover.* Linear quantile regression (quantreg) at τ = 0.9 of cover on log~2~ P-AL. Because many ditches have zero cover, the median is uninformative and the upper quantile describes the cover that is attainable at a given P-AL. The P-AL at which the fitted 90th percentile reaches zero cover was computed as −intercept / slope; 95 % intervals are from 500 bootstrap samples drawn with replacement within areas.
+
+@tbl-a11-classes summarises the observations by P-AL class relative to the species-count breakpoint of 7.7 mmol kg^−1^. All vegetation numbers are from a single visit per ditch in the growing season and do not separate the effects of P-AL from those of water depth, transparency and maintenance; water depth did not change the logistic estimate.
+
+```{r}
+#| label: tbl-a11-classes
+#| tbl-cap: "Submerged vegetation by class of sludge P-AL relative to the breakpoint of 7.7 mmol P per kg (54 mg P2O5 per 100 g): number of ditches, share with submerged vegetation, median number of species and median and 75th-percentile cover."
+klassen[, .(`P-AL class` = pal_class, n, `Present (%)` = round(share_present_pct), `Species (median)` = median_species,
+            `Cover (median, %)` = median_cover_pct, `Cover (Q75, %)` = q75_cover_pct)] |>
+  knitr::kable()
+```
+
+# References
+
+<!-- TODO: references for the Dutch peat-meadow context (subsidence, ditch density)
+and for the P-AL method. -->

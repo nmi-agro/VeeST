@@ -1,0 +1,365 @@
+---
+title: "Peat trophic status and peat thickness control bearing capacity of peat-meadow banks and fields"
+author:
+  - name: Laura Moria
+    affiliation: Nutriënten Management Instituut (NMI), Wageningen
+  - name: "[co-authors]"
+date: last-modified
+format:
+  docx:
+    number-sections: true
+  html:
+    toc: true
+    number-sections: true
+execute:
+  echo: false
+  warning: false
+  message: false
+knitr:
+  opts_chunk:
+    fig.showtext: true
+    dpi: 300
+bibliography: references.bib
+---
+
+<!--
+STATUS: concept-opzet (AI-ondersteund, 14-11-2026). Controle door de auteurs nodig.
+Hypothesen: H1 voedselrijk veen is slapper (veraarding, structuur);
+H2 minerale bijmenging maakt veen nat niet steviger; H3 dun veen op zand geeft
+een stevigere diepe laag; H4 slappe oever -> onderholling -> slibaanwas.
+-->
+
+```{r}
+#| label: setup
+library(data.table)
+library(ggplot2)
+library(NMI.Themes)
+theme_set(theme_NMI())
+```
+
+```{r}
+#| label: data-mapping
+# Stap 1: koppeling van de VeeST-database aan de variabelen van dit artikel.
+# Functies in R/publicaties/00_data_mapping.R (wijzigt de rapportscripts niet).
+# Bron: abio_proj.rds (scripts/main_veest.R; SharePoint 05. Data/output/rapport)
+# en, voor de profielen per cm, Processed_data_workspace.RData (object penmerge).
+source('R/publicaties/00_data_mapping.R', encoding = 'UTF-8')
+abio <- laad_abio()                 # WP1 + WP2: 237 unieke sloten
+tb   <- maak_veest_tabellen(abio)
+dt_site <- tb$dt_site; dt_bank <- tb$dt_bank; dt_phys <- tb$dt_phys
+dt_pen  <- tb$dt_pen$bins           # per dieptebin (lang)
+dt_bc   <- tb$dt_pen$summary        # draagkracht_* samenvattingen
+dt_peat <- tb$dt_peat
+# dt_pen_cm <- laad_pen_long()      # per cm, met meetdatum; laadt de RData
+#                                   # (traag) en cachet in output/rapport/pen_long.rds
+
+# Mapping (kolom in abio_proj -> variabele)
+# dt_pen (indringingsweerstand, MPa): oever_[0,10] ... oever_(50,85],
+#   insteek_*, perceel_* (bins 0-10, 10-20, 20-30, 30-40, 40-50, 50-85 cm;
+#   berekend in scripts/data_import_ppr.R uit de ruwe penetrometerdata) ->
+#   section ('bank', 'edge', 'field'), depth_bin, depth_mid, resistance.
+#   Vulling campagnejaar: 231 sloten per sectie en bin.
+# dt_bc: draagkracht_oever -> bc_bank, draagkracht_insteek -> bc_edge,
+#   draagkracht_perceel -> bc_field, draagkracht_perceel_diep (50-85 cm) ->
+#   bc_field_deep.
+# dt_pen_cm (laad_pen_long()): penmerge$Diept (0-80 cm, per cm) ->
+#   depth_cm; indringingsweerstand -> resistance; Plotdatum -> date (meetdatum
+#   per plot, nodig voor B2); plot; Cone type -> cone. 128.618 rijen,
+#   2024-2026; de losse plots per sectie zijn hier nog niet gemiddeld.
+# dt_peat (1 rij per sloot): veentypering_sloot.rds (scripts/fig_veentypering.R:
+#   score op tertielen van C/N (A_CN_OF_OR_50, AgroCares liab-schatting) en
+#   uitwisselbaar Ca (CA_CO_mmol+/kg_OR_50, gemeten); mineraalrijk bij
+#   TOC [g/kg]_OR_50 < 300) -> trophic (poor / intermediate / rich), mineral
+#   (peat / mineral-rich), peat_class (6 klassen), typing_score, delta_clr.
+#   veendikte_sloot.rds (scripts/fig_veendikte.R: RWS/NOBV-veendiktekaart 2024,
+#   100 m-raster, mediaan binnen 100 m rond het startpunt) ->
+#   peat_thickness_cm; rasterwaarde op het punt zelf -> peat_thickness_point_cm.
+#   Straal 50 / 250 m en BRO-boringen (B4) moeten nog uit de tif/BRO komen.
+# dt_bank: TOC [g/kg] -> TOC (mol C/kg), A_CN_OF -> CN, CA_CO -> Ca_exch,
+#   Z_CLAY_SA -> clay_pct (gemodelleerd), per laag 'top' / 'sub'.
+# dt_phys: drglg -> drainage_depth (m), Zomerdrooglegging_m_NOBV ->
+#   drainage_depth_nobv, holleoever -> undercut_cm, tldk_oevrwtr_graden ->
+#   slope_above, tldk_wtrwtr_graden -> slope_under, max_slib ->
+#   sludge_thickness (m), dkvalg -> decomposed_layer_cm (dikte veraarde laag,
+#   n = 217: B3 is mogelijk), datum -> date.
+# dt_site: area, region (east = Fryslân, Overijssel en Eemland) en
+#   region_noeem (Eemland bij west, controle), wp, campaign_year, lat / lon (in
+#   de bron verwisseld, hier recht).
+# Herhaalmetingen draagkracht (B6): WP2-sloten 2024, 2025 en 2026 (65 tot 68
+#   per jaar, zelfde locaties) in dt_pen / dt_bc via year; 2024-2026 ook voor
+#   meetruis.
+```
+
+<!--
+Alle getallen in de lopende tekst zijn op 14-11-2026 overgenomen uit de
+tabellen in tables/ (concept, AI-ondersteund). Bij een nieuwe run van de
+scripts moeten ze worden nagelopen; de tabellen en figuren in het document
+worden wel automatisch bijgewerkt.
+-->
+
+# Introduction
+
+The bearing capacity of peat soils determines whether grassland on peat can be grazed and mown without damage, and whether ditch banks hold their shape. In the Dutch peat meadows the soil has been drained for centuries, which has caused subsidence and CO~2~ emission [@erkens2016; @hoogland2012] and, in the top of the profile, a decomposed, humified layer with a structure that differs from the peat below. Current policy aims to raise ditch water levels to slow subsidence. A wetter profile is softer, and the question how much softer, and where, is central to the acceptance of higher water levels by farmers. At the same time the ditch bank is the part of the field where water level, trampling and erosion meet: a bank that cannot carry cattle is trampled, undercut and eroded, and the eroded material ends up as sludge in the ditch.
+
+Penetration resistance measured with a cone penetrometer is the standard field proxy for bearing capacity. It depends on the soil water content at the time of measurement and on properties of the soil itself: bulk density, organic-matter content and structure, the degree of decomposition and the presence of mineral admixture. For peat, the type of peat is expected to matter. Nutrient-poor peat (*Sphagnum* and sedge peat, high C/N, little calcium) retains a fibrous structure, whereas nutrient-rich peat (wood and reed peat, low C/N, calcium-rich) decomposes to an amorphous mass that holds more water and has less strength when wet. At the landscape scale the relation between peat type, peat chemistry, peat thickness and bearing capacity has rarely been tested, because surveys that combine penetrometer profiles with soil chemistry across many areas are scarce.
+
+Here we use a survey of 224 peat-meadow ditches in 34 areas, in which penetration resistance was measured on the bank, at the field edge and in the field down to 85 cm, and in which the bank soil was characterised chemically at two depths, to test four hypotheses:
+
+- **H1 (peat trophic status).** Nutrient-rich peat (low C/N, high exchangeable Ca) has a lower bearing capacity than nutrient-poor peat, in the bank as well as in the field.
+- **H2 (mineral admixture).** Mineral-rich peat is not stiffer than pure peat when wet; mineral admixture does not compensate for the loss of strength of decomposed peat.
+- **H3 (peat thickness).** Thin peat over a sandy substrate gives a stiffer deep layer, and this explains the east--west difference in bearing capacity in the Netherlands.
+- **H4 (from bank to sludge).** A soft bank is undercut more, and more undercutting leads to a thicker sludge layer in the ditch.
+
+We also quantify how much of the variation is explained by the moisture state at the time of measurement, using precipitation records, and how repeatable penetration resistance is across years at the same locations.
+
+# Methods
+
+## Study area and design
+
+The data come from the VeeST project (*Veenweidesloot van de Toekomst*), a survey of peat-meadow ditches in nine water-board districts of the Netherlands. The ditches were grouped into an *eastern* region (Fryslân, Overijssel and Eemland; thin peat on Pleistocene sand, iron-rich groundwater; 52 ditches in 8 areas) and a *western* region (North and South Holland, Utrecht; thick Holocene peat with clay and marine deposits; 177 ditches in 26 areas). Per ditch the first campaign with a complete set of measurements was used (2024 for 115 ditches, 2025 for 114); the sites were visited between late May and early October. The 69 ditch sections of work package 2 were measured again in 2025 and 2026 at the same locations (65 to 68 per year) and were used to quantify repeatability. Median water depth was 0.36 m, sludge thickness 0.86 m and drainage depth, the height of the bank crest above the water level on the day of the visit, 0.32 m (10th--90th percentile 0.20--0.50 m).
+
+## Penetration resistance
+
+Penetration resistance was measured with a hand-held electronic cone penetrometer (Penetrologger, Royal Eijkelkamp, Giesbeek, the Netherlands; hardware version 6.00, firmware version 6.03, data read out with PenetroViewer version 6.08) [@eijkelkamp2024] [TODO: cone base area and apex angle used] along a transect perpendicular to the ditch in three sections: the bank (between the water line and the field edge), the field edge and the field. In each section several profiles were recorded per cm of depth to 80 cm; the profiles per section were averaged and summarised in depth bins of 0--10, 10--20, 20--30, 30--40, 40--50 and 50--85 cm. Two summary values are used throughout: the bank bearing capacity as the mean resistance of the bank at 10--50 cm, and the deep field bearing capacity as the mean resistance of the field at 50--85 cm, which lies below the rooted and seasonally drying topsoil and is the best indicator of the peat itself. Measurements of 0 MPa were treated as missing. A resistance of about 0.5 MPa is used here as the critical bearing capacity for grazing without trampling damage, following the Dutch convention of 0.5--0.6 MPa for grassland on peat [@schothorst1982; @beuving1996] [TODO: verify these references and the exact value they give; the project reports use 0.5 MPa without a source].
+
+## Peat typing and peat chemistry
+
+The bank soil was sampled at 0--25 cm and 25--50 cm below the bank surface, dried at 40 °C and analysed by AgroCares (Wageningen) for total organic carbon (dry combustion), C/N, exchangeable Ca and Mg and the cation exchange capacity (cobalt-hexamine extraction), pH-CaCl~2~ and total element contents by XRF; the clay content was estimated with a spectral model and is used only descriptively. The 25--50 cm layer was used to characterise the peat, because the 0--25 cm layer is affected by manure, trampling and oxidation. The trophic status of the peat was scored from the C/N ratio and the exchangeable Ca of this layer, each divided into tertiles (C/N 1--3 with the highest tertile scoring 1, Ca 1--3 with the highest tertile scoring 3) and summed: 2--3 *poor*, 4 *intermediate*, 5--6 *rich*. The C/N ratio is a classical index of peat decomposition and nutrient status [@kuhry1996]. Peat with a TOC below 300 g kg^−1^ in the 25--50 cm layer was classified as *mineral-rich*, the rest as *peat*. In the selected ditches 72 banks were classified as poor, 58 as intermediate and 93 as rich, and 88 as mineral-rich. The thickness of the decomposed (humified) layer was estimated in the field from a soil core as the depth at which amorphous, dark peat gives way to recognisable plant remains (available for 212 ditches).
+
+## Peat thickness
+
+Peat thickness at each ditch was taken from the national peat thickness map of Rijkswaterstaat and the Dutch research programme on greenhouse gases from peatlands (NOBV), a 100 m raster compiled from the national soil map, the GeoTOP subsurface model and borehole data [@rws2024]. For each ditch the median raster value within 50, 100 and 250 m of the transect start and the value at the point itself were extracted; the three radii agreed closely (Spearman ρ ≥ 0.97) and the 100 m median is used. No field verification with boreholes was done. Values below 5 cm were set to 5 cm before log transformation.
+
+## Precipitation
+
+To account for the moisture state at the time of measurement, daily precipitation was retrieved from the nearest automatic weather station of the Royal Netherlands Meteorological Institute (KNMI; 8 stations, median distance 15 km) and summed over the 14 and 30 days before the measurement date of each transect.
+
+## Data analysis
+
+Penetration resistance was log-transformed. Ditches were treated as independent units with the area as a random intercept in every model, because the areas differ in hydrology, peat type and management. Medians with interquartile ranges are reported; p-values within an analysis are Holm-corrected [@holm1979].
+
+**Bearing capacity by peat type and depth (B1).** Resistance was described per section, depth bin and peat class and compared between trophic classes with the Kruskal--Wallis test and between mineral-rich and pure peat with the Wilcoxon rank-sum test. Per section and depth bin a linear mixed model [@bates2015; @kuznetsova2017] was fitted for log resistance with the standardised predictors C/N, exchangeable Ca and TOC of the 25--50 cm layer, log peat thickness, drainage depth and day of year, with the area as random intercept. Marginal and conditional R^2^ follow @nakagawa2013 [@ludecke2021].
+
+**Moisture state (B2).** The 14- and 30-day precipitation sums were added as standardised predictors to the B1 models, and their effect was judged by the change in AIC and the Holm-corrected p-value. For the field, the coefficients of the peat-chemistry terms were compared between the models without and with the 30-day sum, to check whether the peat-type effects of B1 are confounded with the moisture state at the time of measurement. In addition, the share of fields and banks below the critical 0.5 MPa was computed per depth, trophic class and region.
+
+**Decomposed layer (B3).** The thickness of the decomposed layer was compared between trophic classes (Kruskal--Wallis) and related to the bearing capacity of bank and field, the drainage depth and the peat thickness by Spearman correlation.
+
+**East--west difference and peat thickness (B4).** For the deep field bearing capacity, mixed models with region, log peat thickness, both, and both plus trophic class were compared; the share of variance explained by region alone and by region in addition to peat thickness was taken from the marginal R^2^. Spearman correlations between peat thickness and resistance were computed within each region.
+
+**From bank to sludge (B5).** The causal chain peat chemistry → bank bearing capacity → undercutting → sludge thickness was tested as a piecewise structural equation model [@shipley2009; @lefcheck2016] with each equation a linear mixed model (nlme) with the area as random intercept, responses on the log scale and standardised predictors. The hypothesised model had bank bearing capacity depending on C/N, exchangeable Ca, TOC and peat thickness; undercutting on bank bearing capacity, bank slope and water depth; and sludge thickness on undercutting, bank bearing capacity and water depth. Goodness of fit was judged with Fisher's C from the tests of directed separation; where these indicated missing paths, a revised model with those paths added is reported alongside the hypothesised one.
+
+**Repeatability (B6).** For the work-package-2 ditches measured in 2024, 2025 and 2026, log resistance per section and depth bin was modelled with random intercepts for ditch and year; the share of variance between ditches (intraclass correlation), between years and residual is reported, together with the median ratio 2026/2024 per ditch and a Wilcoxon signed-rank test on the log ratio.
+
+All analyses were done in R 4.5 [@rcore2025] with data.table, lme4, lmerTest, nlme, piecewiseSEM, performance, terra and ggplot2.
+
+# Results
+
+## Bearing capacity by peat type and depth (H1, H2)
+
+In the field, bearing capacity decreased with the trophic status of the peat at every depth (@fig-b1-profiles, @tbl-b1-field). At 50--85 cm the median resistance was 0.55 MPa (IQR 0.44--0.69) under nutrient-poor peat, 0.48 MPa under intermediate and 0.42 MPa (0.32--0.52) under nutrient-rich peat; in the topsoil (0--10 cm) the values were 1.21, 0.98 and 0.79 MPa. The Kruskal--Wallis test was significant at all six depths (Holm-corrected p < 0.001). At 50--85 cm, 53 % of all fields were below the critical 0.5 MPa (@tbl-b1-share): 37 % on nutrient-poor, 56 % on intermediate and 68 % on nutrient-rich peat, and 61 % in the west against 28 % in the east. In the field topsoil (0--10 cm) 15 % of the fields were below 0.5 MPa. On the bank, 81 % of the ditches were below 0.5 MPa at 0--10 cm and 88--95 % at every deeper layer. On the bank the picture was different: the median resistance was about 0.3 MPa at all depths and in all classes, and the trophic classes did not differ at any depth (p ≥ 0.46). At the field edge the classes differed only before correction. Mineral-rich peat was not stiffer than pure peat in the field (0.48 versus 0.48 MPa at 50--85 cm, p = 0.67), which supports H2; at the edge and at the base of the bank mineral-rich peat was somewhat stiffer (edge 0--40 cm, Holm-corrected p = 0.03--0.05; bank 50--85 cm, p = 0.02).
+
+The mixed models per depth explained little of the variance in resistance with peat chemistry, peat thickness and drainage depth (marginal R^2^ 0.05--0.19; @fig-b1-coefs). The strongest term was C/N in the field topsoil (+0.17 and +0.18 per SD at 0--10 and 10--20 cm, Holm-corrected p < 0.05): the higher the C/N, the stiffer the topsoil. This term did not survive the correction for precipitation (see B2 below). Day of year had a positive effect in the field topsoil (+0.16 per SD at 0--10 cm), consistent with drying over the season. On the bank only exchangeable Ca at 0--10 cm (−0.17 per SD, p = 0.03) and peat thickness at 50--85 cm (−0.11) were significant. TOC and drainage depth had no detectable effect at any depth. The conditional R^2^ values (0.13--0.26) show that the areas, which share peat type, water level and management, explain more than the measured peat chemistry does.
+
+```{r}
+#| label: b1-run
+#| include: false
+# B1: per sectie (oever, insteek, perceel) en dieptebin log(weerstand) ~
+#   z(C/N) + z(Ca_exch) + z(TOC) + z(log veendikte) + z(drooglegging) +
+#   z(dag van het jaar) + (1 | gebied); veenchemie uit de laag 25-50 cm.
+#   Beschrijvend per trofie- en mineraalklasse (Kruskal-Wallis / Wilcoxon, Holm).
+#   Script: R/publicaties/10_b1_depth_models.R.
+source('R/publicaties/10_b1_depth_models.R', encoding = 'UTF-8')
+```
+
+```{r}
+#| label: fig-b1-profiles
+#| fig-cap: "Penetration resistance by depth for peat trophic classes, banks and fields, per region."
+knitr::include_graphics('figures/b1_depth_profiles.png')
+```
+
+```{r}
+#| label: fig-b1-coefs
+#| fig-cap: "Standardised effects of peat chemistry (25-50 cm), peat thickness, drainage depth and day of year on log penetration resistance per depth and section (mixed models, area as random effect)."
+knitr::include_graphics('figures/b1_depth_coefs.png')
+```
+
+```{r}
+#| label: b1-share-run
+#| include: false
+# Aandeel sloten onder 0,5 MPa per sectie, diepte, trofieklasse en regio.
+#   Script: R/publicaties/15_b1_threshold_share.R.
+source('R/publicaties/15_b1_threshold_share.R', encoding = 'UTF-8')
+```
+
+```{r}
+#| label: tbl-b1-share
+#| tbl-cap: "Share of ditches (%) with a penetration resistance below 0.5 MPa per depth, for the field by trophic class and region and for the bank (all ditches)."
+sh <- share[threshold_mpa == 0.5 & ((section == 'field' & group %in% c('all', 'trophic', 'region')) | (section == 'bank' & group == 'all'))]
+sh[, col := fifelse(section == 'bank', 'Bank, all', fifelse(group == 'all', 'Field, all', paste0('Field, ', class)))]
+dcast(sh, depth_bin ~ col, value.var = 'share_pct', fun.aggregate = function(x) round(mean(x))) |>
+  setnames('depth_bin', 'Depth (cm)') |>
+  knitr::kable()
+```
+
+```{r}
+#| label: tbl-b1-field
+#| tbl-cap: "Median penetration resistance (MPa) of the field per depth and peat trophic class, with the Kruskal-Wallis test (Holm-corrected)."
+merge(dcast(prof[section == 'field', .(depth_bin, class, med = round(median, 2))], depth_bin ~ class, value.var = 'med'),
+      kw[section == 'field', .(depth_bin, p = format.pval(p_holm_trophic, digits = 2, eps = 1e-3))], by = 'depth_bin') |>
+  setnames('depth_bin', 'Depth (cm)') |>
+  knitr::kable()
+```
+
+The moisture state at the time of measurement dominated the field topsoil (@fig-b2-precip, @tbl-b2-precipitation). The 30-day precipitation sum was 96 mm for the ditches measured in 2024 and 52 mm for those measured in 2025. Adding it to the B1 model lowered the AIC by 28 at 0--10 cm and by 30 at 10--20 cm, with standardised effects of −0.32 and −0.36 per SD (Holm-corrected p < 0.001) and a doubling of the marginal R^2^ (from 0.20 to 0.39 at 0--10 cm). The effect weakened with depth (−0.20 at 20--30 cm, p = 0.015) and was absent below 30 cm. On the bank and at the field edge precipitation had no effect at any depth; the bank is at the water table and its moisture state does not depend on recent rain. The 14-day sum performed less well than the 30-day sum. Including precipitation changed the peat-chemistry terms of B1 in the field (@tbl-b2-terms). The C/N effect in the topsoil fell from +0.17 to +0.09 per SD at 0--10 cm and from +0.19 to +0.08 at 10--20 cm and was no longer significant (Holm-corrected p = 0.38 and 0.57): part of the apparent C/N effect reflects that ditches on high-C/N peat were measured under drier conditions. The exchangeable-Ca effect became slightly stronger and more consistent over depth (−0.06 to −0.11 per SD, p = 0.05--0.21), and TOC and peat thickness remained without effect. The trophic classification itself (@tbl-b1-field) is not affected, because it does not depend on the model.
+
+```{r}
+#| label: b2-run
+#| include: false
+# B2: neerslagsom 14 en 30 dagen voor de meetdatum uit KNMI-daggegevens
+#   (dichtstbijzijnde automatisch weerstation, mediaan 15 km), toegevoegd aan
+#   het B1-model per sectie en dieptebin (delta AIC, Holm-gecorrigeerde p).
+#   Script: R/publicaties/11_b2_moisture.R (KNMI-data gecachet op SharePoint).
+source('R/publicaties/11_b2_moisture.R', encoding = 'UTF-8')
+```
+
+```{r}
+#| label: fig-b2-precip
+#| fig-cap: "Field penetration resistance against the precipitation sum in the 30 days before measurement (nearest KNMI station)."
+knitr::include_graphics('figures/b2_precipitation.png')
+```
+
+```{r}
+#| label: tbl-b2-precipitation
+#| tbl-cap: "Effect of the 30-day precipitation sum (standardised) on log penetration resistance when added to the B1 model, per section and depth; change in AIC relative to the model without precipitation."
+mod[, .(Section = section, `Depth (cm)` = depth_bin, n, `Effect 30 d` = round(est_rh30, 2),
+        p = format.pval(p_holm_rh30, digits = 2, eps = 1e-3), `Delta AIC` = round(dAIC_rh30, 1))] |>
+  knitr::kable()
+```
+
+```{r}
+#| label: tbl-b2-terms
+#| tbl-cap: "Standardised effects of the peat-chemistry terms (25-50 cm) on log penetration resistance of the field per depth, without and with the 30-day precipitation sum in the model; Holm-corrected p-values per term over depths."
+termen[, .(`Depth (cm)` = depth_bin, Term = term, `Without rain` = sprintf('%+.2f (p = %.2f)', est_base, p_holm_base),
+           `With rain` = sprintf('%+.2f (p = %.2f)', est_rh30, p_holm_rh30))] |>
+  knitr::kable()
+```
+
+## East–west difference and peat thickness (H3)
+
+Peat was much thinner in the east (area medians 46--166 cm) than in the west (50--590 cm, mostly above 200 cm; @fig-b4-peat), and the deep field bearing capacity was higher in the east (median 0.60 versus 0.44 MPa). Across all 215 ditches with both values, peat thickness and deep resistance were negatively correlated (Spearman ρ = −0.35). Within the regions the relation was weak: ρ = −0.16 in the west (p = 0.047) and −0.20 in the east (p = 0.16). In the mixed models (@tbl-b4-models) the eastern region alone gave 29 % higher deep resistance (p = 0.002, marginal R^2^ 0.09), and peat thickness alone 10 % lower resistance per doubling (p < 0.001, R^2^ 0.08). With both in the model the region effect fell to 18 % (p = 0.06) and the peat effect to 7 % per doubling (p = 0.047); the variance explained by region in addition to peat thickness was 4 %, less than half of the 9 % explained by region alone. Adding the trophic class reduced the region effect further, to 14 % (p = 0.12), with nutrient-rich peat 11 % softer than poor peat (p = 0.06). Peat thickness and the nutrient-poor peat of the east together thus account for most of the east--west difference, which supports H3, but a residual regional effect of about 15 % remains that the available variables do not explain. Because region, peat thickness and peat type are confounded at the scale of the Netherlands, the attribution between them is uncertain.
+
+```{r}
+#| label: b4-run
+#| include: false
+# B4: veendikte uit de RWS/NOBV-kaart als mediaan binnen 50, 100 en 250 m
+#   (gevoeligheid; BRO-boringen niet opgenomen, geen lokale download);
+#   log(weerstand perceel 50-85) ~ regio, ~ veendikte, ~ regio + veendikte,
+#   ~ regio + veendikte + trofie, met gebied als random effect; Spearman binnen
+#   de regio's. Script: R/publicaties/12_b4_peat_thickness.R.
+source('R/publicaties/12_b4_peat_thickness.R', encoding = 'UTF-8')
+```
+
+```{r}
+#| label: fig-b4-peat
+#| fig-cap: "Peat thickness per area and its relation with field penetration resistance at 50–85 cm."
+knitr::include_graphics('figures/b4_peat_thickness.png')
+```
+
+```{r}
+#| label: tbl-b4-models
+#| tbl-cap: "Mixed models for field penetration resistance at 50-85 cm: effect of region (east vs west) with and without peat thickness (per doubling) and peat trophic class."
+models[, .(Model = model, Term = term, `Effect (%)` = round(effect_pct, 1), p = format.pval(p, digits = 2, eps = 1e-3),
+           `R2 marginal` = round(r2_marginal, 2), `R2 conditional` = round(r2_conditional, 2))] |>
+  knitr::kable()
+```
+
+## From bank strength to sludge (H4)
+
+The hypothesised chain from peat chemistry through bank bearing capacity and undercutting to sludge thickness did not fit the data as a whole (Fisher's C = 71, df = 22, p < 0.001; @tbl-b5-fit): the tests of directed separation showed that exchangeable Ca, TOC and peat thickness were related to sludge thickness directly, not through the bank. With these three paths added the model fitted (C = 21, df = 16, p = 0.17). In the revised model (@fig-b5-paths) the links of H4 were present: a stiffer bank was undercut less (standardised path −0.37, p < 0.001), as was a steeper bank (−0.17, p = 0.008), and more undercutting went with a thicker sludge layer (+0.17, p = 0.014). Sludge thickness was, however, determined mainly by water depth (−0.34, p < 0.001; deeper ditches have less sludge) and by peat thickness (+0.27, p = 0.001), with a weaker contribution of TOC (+0.13, p = 0.05). The first link of the chain was missing: bank bearing capacity was not explained by the peat chemistry or the peat thickness (all paths p > 0.1, marginal R^2^ 0.07), in line with the B1 result that the trophic classes do not differ on the bank. The equations for undercutting and sludge thickness had marginal R^2^ values of 0.24 and 0.40. H4 is thus supported for the bank-to-sludge part of the chain, but a soft bank is not a consequence of nutrient-rich peat.
+
+```{r}
+#| label: b5-run
+#| include: false
+# B5: piecewiseSEM met nlme::lme (gebied als random effect), responsen op
+#   log-schaal, predictoren gestandaardiseerd. Hypothesemodel: draagkracht
+#   oever ~ C/N + Ca_exch + TOC + veendikte; onderholling ~ draagkracht oever +
+#   talud + waterdiepte; slibdikte ~ onderholling + draagkracht oever +
+#   waterdiepte. De d-separatietoets wees op ontbrekende directe paden van
+#   Ca_exch, TOC en veendikte naar slibdikte; het herziene model neemt die op.
+#   Script: R/publicaties/13_b5_path_model.R.
+source('R/publicaties/13_b5_path_model.R', encoding = 'UTF-8')
+```
+
+```{r}
+#| label: fig-b5-paths
+#| fig-cap: "Standardised path coefficients of the revised path model (peat type -> bank bearing capacity -> undercutting -> sludge thickness), with 95% confidence intervals."
+knitr::include_graphics('figures/b5_path_model.png')
+```
+
+```{r}
+#| label: tbl-b5-fit
+#| tbl-cap: "Goodness of fit of the hypothesised and the revised path model (Fisher's C) and R2 per equation of the revised model."
+fit[, .(Model = model, n, `Fisher's C` = round(fisher_C, 1), df, p = format.pval(p, digits = 2, eps = 1e-3))] |>
+  knitr::kable()
+r2[, .(Response = Response, `R2 marginal` = Marginal, `R2 conditional` = Conditional)] |>
+  knitr::kable()
+```
+
+## Repeatability and the decomposed layer
+
+Penetration resistance was poorly repeatable between years at the same locations (@fig-b6-icc). In the 69 work-package-2 ditches the share of variance between ditches (ICC) was 0 to 0.21 depending on section and depth, the share between years 0 to 0.44 and the residual 0.56 to 1.0. The year effect was largest in the field topsoil (31--44 % of the variance at 0--20 cm), where the field was 2.1 to 2.3 times stiffer in 2026 than in 2024 (Holm-corrected p < 0.001); at 50--85 cm the ratio was 1.17 (p = 0.01). On the bank the ratios were 1.1 to 1.3 and significant only at 30--50 cm. The ICC was highest for the deep field layer (0.21), which is therefore the most stable property of a site, while the topsoil values mostly reflect the season and the year of measurement.
+
+The thickness of the decomposed layer followed the trophic status of the peat (@fig-b3-decomposed): median 55 cm (IQR 50--70) under nutrient-poor, 50 cm under intermediate and 40 cm (30--50) under nutrient-rich peat (Kruskal--Wallis p < 0.001). The direction is opposite to the expectation that nutrient-rich peat decomposes deeper; in the thin, drained peat of the east the humified layer reaches further down. The decomposed layer was positively correlated with the field bearing capacity (ρ = 0.28 with the 10--50 cm mean, p < 0.001; 0.20 with 50--85 cm, p = 0.02) and not with the bank bearing capacity, drainage depth or peat thickness. A thicker humified layer thus goes together with a stiffer field, not a softer one, in this dataset.
+
+```{r}
+#| label: b6-run
+#| include: false
+# B6: log(weerstand) ~ 1 + (1 | sloot) + (1 | jaar) per sectie en dieptebin
+#   voor de WP2-sloten; mediane verandering 2026/2024 met Wilcoxon (Holm).
+# B3: dikte veraarde laag (dkvalg) per trofieklasse (Kruskal-Wallis) en
+#   Spearman met de draagkracht van oever en perceel, drooglegging en veendikte.
+#   Script: R/publicaties/14_b6_b3_repeat_decomposed.R.
+source('R/publicaties/14_b6_b3_repeat_decomposed.R', encoding = 'UTF-8')
+```
+
+```{r}
+#| label: fig-b6-icc
+#| fig-cap: "Repeatability of penetration resistance in the WP2 ditches (2024, 2025 and 2026, same locations): share of variance between ditches (ICC), between years and residual, per section and depth."
+knitr::include_graphics('figures/b6_repeatability.png')
+```
+
+```{r}
+#| label: fig-b3-decomposed
+#| fig-cap: "Thickness of the decomposed peat layer against field penetration resistance at 50-85 cm, by peat trophic class."
+knitr::include_graphics('figures/b3_decomposed_layer.png')
+```
+
+# Discussion
+
+**Peat type matters in the field, not on the bank.** Fields on nutrient-rich peat were consistently softer than fields on nutrient-poor peat, at every depth. Of the individual chemical measures, exchangeable Ca was the most consistent predictor once the moisture state was accounted for; the apparent C/N effect in the topsoil largely disappeared when precipitation was included, because the high-C/N ditches were measured under drier conditions. This supports H1 for the field and matches the understanding that calcium-rich, nitrogen-rich peat decomposes to an amorphous, water-holding mass without the fibrous structure that gives *Sphagnum* and sedge peat its strength. On the bank, however, resistance was about 0.3 MPa regardless of peat type and was not explained by peat chemistry in either the depth models or the path model. The bank is permanently near the water table, is trampled and is colonised by a different vegetation; under those conditions the water content, not the peat type, sets the strength. The 0.3 MPa of the bank is below the level usually required for cattle, which explains why banks are trampled and undercut everywhere, and why fencing has a visible effect on bank shape in the management experiments of the same project.
+
+**Mineral admixture does not help when wet.** Mineral-rich peat was not stiffer in the field, supporting H2, and only marginally stiffer at the field edge and the base of the bank. Clay and sand admixture raise the bulk density but, at the water contents of a peat meadow in summer, do not add strength. This has a practical corollary: spreading mineral material on peat fields, sometimes proposed as a measure against subsidence, is unlikely to improve trafficability where the profile is wet.
+
+**Thin peat is stiff peat.** The east--west difference in deep bearing capacity is largely a difference in peat thickness and peat type: once both are in the model the regional effect halves and is no longer significant. Where the sand is within a metre of the surface, the penetrometer reaches the stiffer substrate or its influence on the consolidation of the peat above it. This supports H3. The weak within-region correlations show that peat thickness is a coarse predictor at the local scale; the map has a 100 m resolution and was not verified by boreholes, which is a limitation. The residual regional effect of about 15 % may reflect the iron-rich groundwater of the east, which cements the peat, or the lower drainage depths in the west, but neither could be tested.
+
+**From bank to sludge.** The path model confirms the chain from a soft bank through undercutting to sludge, but with modest coefficients: undercutting explains a small part of the sludge thickness, which is set mainly by the water depth and, through the long-term supply of eroded material, by the thickness of the peat. The missing first link, from peat chemistry to bank strength, means that peat type does not act on the ditch through the bank. For management this separates two problems: the field bearing capacity, which depends on peat type, drainage and season, and the bank stability, which depends on trampling and water level and can be addressed by fencing and bank profile.
+
+**Moisture and repeatability.** Precipitation in the month before measurement explained more of the field topsoil resistance than any soil property, and the same locations measured in three years differed by a factor two in the topsoil. Single penetrometer campaigns therefore say little about the field topsoil unless the moisture state is recorded or modelled; the deep field layer is the only reasonably stable site property (ICC 0.21), and even that changed by 17 % between years. Surveys that compare areas or treatments must either measure within a short window or correct for precipitation as done here.
+
+**Decomposed layer.** The thicker decomposed layer under nutrient-poor peat and its positive correlation with field strength were unexpected and are probably an artefact of confounding with region and drainage: the thin, long-drained peat of the east is both nutrient-poor and deeply humified, and the humified layer there overlies sand. The field estimate of the decomposed layer is also a coarse measure. These results should be read as descriptive.
+
+**Limitations.** The survey is a single measurement per ditch, the penetrometer profiles were taken over a four-month window in two years with different weather, and the areas confound peat type, thickness, hydrology and management. The trophic classification is based on tertiles of the dataset and is relative, not absolute. Peat thickness is a map value. The bank chemistry of the 2024 and 2026 campaigns differs for TOC and clay for laboratory reasons; only the campaign of first sampling was used here.
+
+# Conclusions
+
+- In peat-meadow fields, bearing capacity decreases with the trophic status of the peat: nutrient-rich peat is 25 % softer than nutrient-poor peat at 50--85 cm and 35 % softer in the topsoil; of the individual chemical measures only exchangeable Ca holds up once the moisture state is accounted for. More than half of the fields are below the critical 0.5 MPa at 50--85 cm, two thirds on nutrient-rich peat.
+- Ditch banks are uniformly soft (about 0.3 MPa) regardless of peat type; bank strength is set by the water table and trampling, not by the peat.
+- Mineral admixture does not make wet peat stiffer.
+- The higher bearing capacity of the eastern peat meadows is largely explained by thinner peat and nutrient-poor peat; the regional effect halves when both are accounted for.
+- A soft bank is undercut more and undercutting adds to the sludge layer, but sludge thickness is determined mainly by water depth and peat thickness.
+- Precipitation in the preceding month and the year of measurement change topsoil resistance by a factor two; only the deep field layer is a stable site property.
+
+# References
+
+<!-- TODO: verify the references for the grazing threshold (0.5 MPa; schothorst1982, beuving1996),
+Dutch peat typology (Pons / Stiboka), and the VeeST management results. -->

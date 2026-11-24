@@ -1,0 +1,11 @@
+predictor;label;vif
+drainage_depth;Drainage depth;1,15
+log_C_P;log C/P sludge;1,34
+log_Ca_Cl;log Ca/Cl pore water;3,57
+log_EF_Fe;log EF Fe;1,18
+log_Mg_Cl;log Mg/Cl pore water;4,99
+log_S_Cl;log S/Cl pore water;3,34
+redox_ph7;Redox sludge (mV, pH 7);1,42
+sludge_thickness;Sludge thickness;1,29
+water_depth;Water depth;1,64
+water_temp;Water temperature;1,08

@@ -1,0 +1,1747 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Laura Moria">
+<meta name="author" content="[co-authors]">
+<meta name="dcterms.date" content="2026-11-19">
+
+<title>Eroded peat, enriched sludge: origin of ditch sediment and drivers of phosphorus availability in Dutch peat-meadow ditches</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for citations */
+div.csl-bib-body { }
+div.csl-entry {
+  clear: both;
+}
+.hanging-indent div.csl-entry {
+  margin-left:2em;
+  text-indent:-2em;
+}
+div.csl-left-margin {
+  min-width:2em;
+  float:left;
+}
+div.csl-right-inline {
+  margin-left:2em;
+  padding-left:1em;
+}
+div.csl-indent {
+  margin-left: 2em;
+}</style>
+
+
+<script src="paper1_slib_fosfor_files/libs/clipboard/clipboard.min.js"></script>
+<script src="paper1_slib_fosfor_files/libs/quarto-html/quarto.js" type="module"></script>
+<script src="paper1_slib_fosfor_files/libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="paper1_slib_fosfor_files/libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="paper1_slib_fosfor_files/libs/quarto-html/popper.min.js"></script>
+<script src="paper1_slib_fosfor_files/libs/quarto-html/tippy.umd.min.js"></script>
+<script src="paper1_slib_fosfor_files/libs/quarto-html/anchor.min.js"></script>
+<link href="paper1_slib_fosfor_files/libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="paper1_slib_fosfor_files/libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="paper1_slib_fosfor_files/libs/bootstrap/bootstrap.min.js"></script>
+<link href="paper1_slib_fosfor_files/libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="paper1_slib_fosfor_files/libs/bootstrap/bootstrap-943e08653f4bd8ac7ab9292bfc489267.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
+
+<div id="quarto-content" class="page-columns page-rows-contents page-layout-article">
+<div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+  <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#introduction" id="toc-introduction" class="nav-link active" data-scroll-target="#introduction"><span class="header-section-number">1</span> Introduction</a></li>
+  <li><a href="#methods" id="toc-methods" class="nav-link" data-scroll-target="#methods"><span class="header-section-number">2</span> Methods</a>
+  <ul class="collapse">
+  <li><a href="#study-area-and-sampling-design" id="toc-study-area-and-sampling-design" class="nav-link" data-scroll-target="#study-area-and-sampling-design"><span class="header-section-number">2.1</span> Study area and sampling design</a></li>
+  <li><a href="#chemical-analyses" id="toc-chemical-analyses" class="nav-link" data-scroll-target="#chemical-analyses"><span class="header-section-number">2.2</span> Chemical analyses</a></li>
+  <li><a href="#data-analysis" id="toc-data-analysis" class="nav-link" data-scroll-target="#data-analysis"><span class="header-section-number">2.3</span> Data analysis</a></li>
+  </ul></li>
+  <li><a href="#results" id="toc-results" class="nav-link" data-scroll-target="#results"><span class="header-section-number">3</span> Results</a>
+  <ul class="collapse">
+  <li><a href="#origin-of-the-sludge-h1" id="toc-origin-of-the-sludge-h1" class="nav-link" data-scroll-target="#origin-of-the-sludge-h1"><span class="header-section-number">3.1</span> Origin of the sludge (H1)</a></li>
+  <li><a href="#enrichment-of-p-fe-and-s-in-the-sludge-h3-h4" id="toc-enrichment-of-p-fe-and-s-in-the-sludge-h3-h4" class="nav-link" data-scroll-target="#enrichment-of-p-fe-and-s-in-the-sludge-h3-h4"><span class="header-section-number">3.2</span> Enrichment of P, Fe and S in the sludge (H3, H4)</a></li>
+  <li><a href="#sulfur-from-the-bank-to-the-sludge-h6" id="toc-sulfur-from-the-bank-to-the-sludge-h6" class="nav-link" data-scroll-target="#sulfur-from-the-bank-to-the-sludge-h6"><span class="header-section-number">3.3</span> Sulfur from the bank to the sludge (H6)</a></li>
+  <li><a href="#drivers-of-p-enrichment-h2h5" id="toc-drivers-of-p-enrichment-h2h5" class="nav-link" data-scroll-target="#drivers-of-p-enrichment-h2h5"><span class="header-section-number">3.4</span> Drivers of P enrichment (H2–H5)</a></li>
+  <li><a href="#consequences-for-p-release-and-aquatic-vegetation" id="toc-consequences-for-p-release-and-aquatic-vegetation" class="nav-link" data-scroll-target="#consequences-for-p-release-and-aquatic-vegetation"><span class="header-section-number">3.5</span> Consequences for P release and aquatic vegetation</a></li>
+  </ul></li>
+  <li><a href="#discussion" id="toc-discussion" class="nav-link" data-scroll-target="#discussion"><span class="header-section-number">4</span> Discussion</a></li>
+  <li><a href="#conclusions" id="toc-conclusions" class="nav-link" data-scroll-target="#conclusions"><span class="header-section-number">5</span> Conclusions</a></li>
+  <li><a href="#data-availability" id="toc-data-availability" class="nav-link" data-scroll-target="#data-availability"><span class="header-section-number">6</span> Data availability</a></li>
+  <li><a href="#appendix-a-estimation-of-the-vegetation-response-to-sludge-p-al" id="toc-appendix-a-estimation-of-the-vegetation-response-to-sludge-p-al" class="nav-link" data-scroll-target="#appendix-a-estimation-of-the-vegetation-response-to-sludge-p-al"><span class="header-section-number">7</span> Appendix A: estimation of the vegetation response to sludge P-AL</a></li>
+  <li><a href="#references" id="toc-references" class="nav-link" data-scroll-target="#references"><span class="header-section-number">8</span> References</a></li>
+  </ul>
+<div class="quarto-alternate-formats"><h2>Other Formats</h2><ul><li><a href="paper1_slib_fosfor.docx"><i class="bi bi-file-word"></i>MS Word</a></li></ul></div></nav>
+</div>
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Eroded peat, enriched sludge: origin of ditch sediment and drivers of phosphorus availability in Dutch peat-meadow ditches</h1>
+</div>
+
+
+<div class="quarto-title-meta-author">
+  <div class="quarto-title-meta-heading">Authors</div>
+  <div class="quarto-title-meta-heading">Affiliation</div>
+  
+    <div class="quarto-title-meta-contents">
+    <p class="author">Laura Moria </p>
+  </div>
+  <div class="quarto-title-meta-contents">
+        <p class="affiliation">
+            Nutriënten Management Instituut (NMI), Wageningen
+          </p>
+      </div>
+    <div class="quarto-title-meta-contents">
+    <p class="author">[co-authors] </p>
+  </div>
+  <div class="quarto-title-meta-contents">
+      </div>
+  </div>
+
+<div class="quarto-title-meta">
+
+      
+    <div>
+    <div class="quarto-title-meta-heading">Published</div>
+    <div class="quarto-title-meta-contents">
+      <p class="date">November 19, 2026</p>
+    </div>
+  </div>
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<!--
+STATUS: concept-opzet (AI-ondersteund, 14-11-2026). Alle tekst, analyses en
+conclusies moeten door de auteurs worden gecontroleerd voordat ze worden gebruikt.
+Te ondersteunen hypothesen: H1 herkomst, H2 omstandigheden in de sloot,
+H3 ijzer in het slib, H4 ophoping en afbraak, H5 externe aanvoer.
+-->
+<!--
+Alle getallen in de lopende tekst zijn op 14-11-2026 overgenomen uit de
+tabellen in tables/ (concept, AI-ondersteund). Bij een nieuwe run van de
+scripts moeten ze worden nagelopen; de tabellen en figuren in het document
+worden wel automatisch bijgewerkt.
+-->
+<section id="introduction" class="level1" data-number="1">
+<h1 data-number="1"><span class="header-section-number">1</span> Introduction</h1>
+<p>Ditches are the dominant surface water in the Dutch peat meadows: on average, every hectare of grassland borders several hundred metres of ditch. Their water quality is controlled to a large extent by the sediment. In most peat-meadow ditches a layer of soft organic sludge of several decimetres covers the firm bed, and this sludge is a persistent source of phosphorus (P) to the water column. Internal P loading from reduced sediments is well documented for lakes and fens <span class="citation" data-cites="smolders2006 geurts2008">(<a href="#ref-smolders2006" role="doc-biblioref">Smolders et al. 2006</a>; <a href="#ref-geurts2008" role="doc-biblioref">Geurts et al. 2008</a>)</span>, and it is the main reason why external load reductions in the Dutch peat districts have not translated into clearer water and submerged vegetation in many ditches. What is far less clear is where the sludge comes from and why its P is so much more available than that of the surrounding peat.</p>
+<p>Two sources are usually invoked. The first is the peat itself: banks of peat-meadow ditches erode by trampling, undercutting and wave action, and the oxidising top of the drained peat soil is rich in mineralised nutrients. Deposition of eroded bank material would then transfer P that was bound in the aerobic topsoil into a permanently reduced environment, where iron-bound P is mobilised <span class="citation" data-cites="lamers1998 smolders2006">(<a href="#ref-lamers1998" role="doc-biblioref">Lamers et al. 1998</a>; <a href="#ref-smolders2006" role="doc-biblioref">Smolders et al. 2006</a>)</span>. The second source is external: inlet water, seepage, run-off and manure from the adjacent fields, and the decay of aquatic vegetation. These sources differ in the mineral matrix they carry, in their Fe/P stoichiometry and in their regional signature. The relative weight of the two sources matters for management, because a sludge that is mostly eroded bank calls for bank protection and reduced drainage, whereas an external source calls for load reduction and dredging.</p>
+<p>The chemistry of P in the sludge is governed by iron and sulfur. Under reduced conditions sulfate is reduced to sulfide, which precipitates iron as FeS and FeS<sub>2</sub> and strips the sediment of its P-binding capacity <span class="citation" data-cites="lamers1998 smolders2006">(<a href="#ref-lamers1998" role="doc-biblioref">Lamers et al. 1998</a>; <a href="#ref-smolders2006" role="doc-biblioref">Smolders et al. 2006</a>)</span>. The molar Fe/S and Fe/P ratios of the solid phase and of the pore water therefore indicate whether P is retained or released <span class="citation" data-cites="geurts2008">(<a href="#ref-geurts2008" role="doc-biblioref">Geurts et al. 2008</a>)</span>. In the Dutch peat districts these ratios vary systematically: the north-eastern areas receive iron-rich groundwater, whereas the polders of North Holland are influenced by brackish, sulfate-rich seepage. The sulfur need not come from outside, however. Peat that formed under marine or brackish influence, or in contact with sulfate-bearing groundwater, contains reduced sulfur below the water table, as pyrite (FeS<sub>2</sub>) and as organic S. Drainage exposes this sulfur to oxygen: pyrite oxidation releases sulfate and acidity, and the sulfate can be washed into the ditch, where it is reduced again in the sludge <!-- TODO: references for pyrite in Dutch peat and its oxidation after drainage (e.g. Lucassen et al., Smolders et al.) -->. Drainage of the peat meadows may thus feed the sulfur, and with it the iron sulfide, of the sludge from within the bank itself. A third process is the decomposition of organic matter, which in a reduced sludge should lower the C/P ratio relative to the parent peat and release P to the pore water.</p>
+<p>Here we use a one-off survey of 229 ditches in 34 peat-meadow areas across the Netherlands, in which sludge, pore water and the underlying bank soil at two depths were analysed with the same methods, to test six hypotheses:</p>
+<ul>
+<li><strong>H1 (origin).</strong> The mineral fraction of the sludge is derived mainly from the bank topsoil (0–25 cm), not from the deeper peat or from an external source.</li>
+<li><strong>H2 (conditions in the ditch).</strong> P availability in the sludge increases with more reduced, warmer and shallower conditions.</li>
+<li><strong>H3 (iron).</strong> The sludge is depleted in iron relative to the bank, because iron is lost as sulfide or dissolved Fe<sup>2+</sup>, and P availability is higher where the iron that remains is bound by sulfur.</li>
+<li><strong>H4 (accumulation and decay).</strong> P accumulates in the sludge beyond what mixing of bank material predicts, and the organic matter is more decomposed than the parent peat.</li>
+<li><strong>H5 (external supply).</strong> Brackish or seepage-influenced areas carry an external P and ion signature that is visible in the pore water and the bank.</li>
+<li><strong>H6 (sulfur from the bank).</strong> The sulfur of the sludge comes largely from the bank: the drained, oxidised topsoil has lost sulfur relative to the deeper peat, as expected from the oxidation of pyrite and organic S, and the sludge regains it as iron sulfide.</li>
+</ul>
+<p>We combine enrichment factors against inert elements, a compositional mixing model, an operational P fractionation, Fe–S–P balances and mixed models with the area as a random effect, and use the repeat sampling of 64 ditches two years later to quantify within-ditch variability.</p>
+</section>
+<section id="methods" class="level1" data-number="2">
+<h1 data-number="2"><span class="header-section-number">2</span> Methods</h1>
+<section id="study-area-and-sampling-design" class="level2" data-number="2.1">
+<h2 data-number="2.1" class="anchored" data-anchor-id="study-area-and-sampling-design"><span class="header-section-number">2.1</span> Study area and sampling design</h2>
+<p>The data come from the VeeST project (<em>Veenweidesloot van de Toekomst</em>), a survey of peat-meadow ditches in nine water-board districts of the Netherlands (<a href="#fig-a1-ef" class="quarto-xref">Figure&nbsp;3</a> shows the regional division). Work package 1 sampled about 165 ditches once, in 2024 or 2025, spread over 28 areas; work package 2 added 69 ditch sections in seven areas that were sampled in 2024, 2025 and 2026 to follow management treatments. For this paper we use, per ditch, the first campaign with a complete set of sludge and bank analyses: 2024 for 115 ditches and 2025 for 114. Of the 237 ditches in the database, 230 have X-ray fluorescence (XRF) data for the sludge and both bank layers; one of these was first sampled in 2026 and was excluded, leaving 229 ditches in 34 areas. The repeat measurements of the work-package-2 ditches in 2026 (same locations, 64 ditches) were used only to estimate within-ditch variability and the direction of change.</p>
+<p>The ditches were grouped into two regions. The <em>east</em> comprises the areas in Fryslân, Overijssel (water board Drents Overijsselse Delta) and Eemland (Vallei en Veluwe; 52 ditches in 8 areas). These areas lie on thin peat over Pleistocene sand and receive iron-rich groundwater. The <em>west</em> comprises the areas in North and South Holland and Utrecht (177 ditches in 26 areas), on thick Holocene peat with clay and marine deposits and, in North Holland, brackish seepage. Assendelft, a polder in North Holland with strongly brackish pore water, was treated separately in one analysis (H5). Areas have 3 to 23 ditches each (median 6).</p>
+<p>Each ditch was visited once between late May and early October (2024: 21 May to 2 October; 2025: 11 June to 18 September). At a fixed transect the maximum water depth, the sludge thickness and the redox potential and temperature of the sludge (0–10 cm) and the water were measured in the field. Redox potentials were corrected to pH 7 with the Nernst slope of 59 mV per pH unit. Drainage depth was derived from a levelled cross-section as the height of the bank crest above the water level on the day of the visit. Median water depth was 0.36 m (10th–90th percentile 0.16–0.64 m), sludge thickness 0.86 m (0.44–1.23 m) and sludge redox potential −176 mV (−314 to −70 mV).</p>
+<p>Sludge was sampled from the upper 25 cm of the sludge layer with a core sampler and homogenised. The bank soil was sampled at 0–25 cm and 25–50 cm below the bank surface, within 1 m of the water line, as a composite of several cores. Pore water was extracted from the same sludge sample as used for the solid-phase analyses.</p>
+</section>
+<section id="chemical-analyses" class="level2" data-number="2.2">
+<h2 data-number="2.2" class="anchored" data-anchor-id="chemical-analyses"><span class="header-section-number">2.2</span> Chemical analyses</h2>
+<p>Sludge samples were dried at 60 °C by B-WARE Research Centre (Nijmegen) and digested in concentrated HNO<sub>3</sub>/HCl (aqua regia) in a microwave; total P, Fe, S, Ca, Mg, Mn, Al and Si were measured by ICP-OES. The same dried material was analysed by AgroCares (Wageningen) for P-AL (ammonium lactate–acetic acid extraction, pH 3.75), 0.01 M CaCl<sub>2</sub>-extractable P, PO<sub>4</sub>, NH<sub>4</sub>, Fe and S, pH-CaCl<sub>2</sub>, loss on ignition and total element contents by XRF. The XRF measurement is made on material dried at 105 °C; because part of the organic matrix is lost at that temperature, the XRF values were converted to the 60 °C dry weight with the measured residual moisture. The bank samples were dried at 40 °C and analysed by AgroCares with the same XRF, P-AL and CaCl<sub>2</sub> methods, plus total organic carbon (TOC, dry combustion), C/N, exchangeable Ca and Mg and the cation exchange capacity (cobalt-hexamine extraction, ICP-MS) and, for the 2024 campaign only, Mehlich-3 extractable P, Fe and Al. Pore water and surface water were analysed by B-WARE without drying for P, Fe, S, Ca, Mg, Na, K, Al, Mn, Si, Cl, NH<sub>4</sub>, NO<sub>3</sub>, pH, alkalinity and total inorganic carbon. The XRF results were reported as element contents (not as oxides) and were used as such.</p>
+<p>Drying oxidises Fe<sup>2+</sup> and re-binds phosphate that was dissolved under reduced conditions, so P-AL and total P in the dried sludge represent the P stock and are largely independent of the redox state on the day of sampling. The pore water is a snapshot that depends on the conditions around the day of sampling. Total organic carbon was not measured in the sludge; C in the sludge was estimated from loss on ignition as OM/1.72, which assumes 58 % C in organic matter. The bank TOC was measured. Because XRF and acid digestion were both available for the sludge, their agreement was quantified (Bland–Altman analysis on log<sub>10</sub> values; <span class="citation" data-cites="bland1986">Bland and Altman (<a href="#ref-bland1986" role="doc-biblioref">1986</a>)</span>) and is reported as part of the results. Total S in the pore water includes organic S; sulfate was not measured separately, and the pore-water S/Cl ratio is therefore an upper bound for the sulfate signature.</p>
+</section>
+<section id="data-analysis" class="level2" data-number="2.3">
+<h2 data-number="2.3" class="anchored" data-anchor-id="data-analysis"><span class="header-section-number">2.3</span> Data analysis</h2>
+<p>All element contents were converted to mol kg<sup>−1</sup> dry matter. Ditches were analysed as independent units; the area was included as a random intercept in every regression model because the areas differ systematically in hydrology, soil and management. Unless stated otherwise, tests are two-sided, p-values within an analysis are Holm-corrected <span class="citation" data-cites="holm1979">(<a href="#ref-holm1979" role="doc-biblioref">Holm 1979</a>)</span>, and medians with interquartile ranges (IQR) are reported.</p>
+<p><strong>Enrichment factors (A1).</strong> The enrichment of element X in the sludge relative to the bank was calculated as EF<sub>X</sub> = (X/Ti)<sub>sludge</sub> / (X/Ti)<sub>bank</sub> with titanium as the conservative carrier <span class="citation" data-cites="reimann2005">(<a href="#ref-reimann2005" role="doc-biblioref">Reimann and Caritat 2005</a>)</span>, separately against the bank topsoil (0–25 cm) and subsoil (25–50 cm), for P, Fe, S, Ca, Mn and C. Aluminium and niobium were used as alternative carriers to check the sensitivity to the choice of carrier; zirconium was not in the XRF suite. EF = 1 means that the element is present in the same proportion to the mineral matrix as in the bank; EF &gt; 1 indicates enrichment by precipitation, biological uptake or external supply, EF &lt; 1 loss. EFs were tested against 1 with the Wilcoxon signed-rank test and compared between regions and campaign years with the Wilcoxon rank-sum test.</p>
+<p><strong>Mixing model (A2).</strong> The origin of the mineral fraction was estimated per ditch from the inert elements Si, Al, Ti, Ga and Nb, closed to unit sum, by non-negative least squares <span class="citation" data-cites="lawson1974">(<a href="#ref-lawson1974" role="doc-biblioref">Lawson and Hanson 1974</a>)</span> with a sum-to-one constraint, following the composite fingerprinting approach of <span class="citation" data-cites="collins1997">Collins et al. (<a href="#ref-collins1997" role="doc-biblioref">1997</a>)</span>. A two-source model used the bank topsoil and subsoil of the same ditch as end-members. A three-source model added an external end-member whose composition was not measured but estimated once for the whole dataset by minimising the total misfit over all ditches (softmax parameterisation, numerical optimisation); this end-member represents material that is not bank-derived, such as inlet sediment, eroded field soil or in-ditch precipitates. Uncertainty per ditch was obtained by jackknifing over the elements. As an independent check, the centred log-ratio (clr) distance <span class="citation" data-cites="aitchison1986">(<a href="#ref-aitchison1986" role="doc-biblioref">Aitchison 1986</a>)</span> of the sludge to each bank layer was computed and the layer with the smaller distance recorded.</p>
+<p><strong>P pools (A6).</strong> Operational P pools were expressed per kg dry sludge: pore-water P (converted with the moisture content), CaCl<sub>2</sub>-extractable P, P-AL and total P (digestion and XRF). The reactive share was defined as P-AL / total P. The bank was treated in the same way (total P by XRF). Sludge and bank were compared within ditches by paired Wilcoxon tests. Because P-AL also dissolves calcium phosphate, ditches with calcareous sludge (XRF Ca &gt; 1.25 mol kg<sup>−1</sup>, about the 90th percentile) and with brackish pore water (Cl &gt; 8,500 µmol l<sup>−1</sup>) were flagged. For the 2024 bank samples the P saturation index was calculated as P / (Fe + Al) in the Mehlich-3 extract.</p>
+<p><strong>Fe–S–P balance (A4).</strong> Molar Fe/S and Fe/P were computed for the solid phase (digestion and XRF) and the pore water. Free iron, the iron not bound as sulfide, was estimated as Fe − S (a lower bound, because part of the S is organic) on both analytical bases. Pore-water P was related to the solid-phase and pore-water Fe/P ratios by Spearman correlation.</p>
+<p><strong>Sulfur profile (A12).</strong> The S content of the bank topsoil and subsoil and of the sludge was normalised to Ti (XRF, so that the systematic difference between XRF and digestion for S cancels) and to TOC (bank only). The sulfur depletion of the topsoil was expressed as r<sub>S</sub> = (S/Ti)<sub>topsoil</sub> / (S/Ti)<sub>subsoil</sub>, where r<sub>S</sub> &lt; 1 indicates that the oxidised topsoil has lost S relative to the deeper peat, and tested against the subsoil with a paired Wilcoxon test. The S/Fe ratio of the sludge (digestion) was compared with the stoichiometry of FeS (1) and pyrite (2). The bank S content was compared between peat and mineral-rich bank profiles (peat typing of the bank), and the pore-water sulfate excess relative to seawater was estimated as S − 0.052 × Cl (total S as an upper bound for sulfate). Spearman correlations were computed over all ditches and within areas (values centred on the area mean) between r<sub>S</sub>, subsoil S and drainage depth, between sludge S and bank S, and between the pore-water sulfate excess and subsoil S. Pyrite was not determined directly (no acid-volatile or chromium-reducible S), so total S includes organic S.</p>
+<p><strong>Decomposition (A5).</strong> Molar C/P was compared between the sludge and the two bank layers (C/N only for the bank, where N was measured). To test whether the sludge has lost or gained C, P, Fe, S and Ca relative to the bank material from which it was formed, the X/Ti ratio expected from the two-source mixing proportions of A2 was computed per ditch and the observed X/Ti divided by it; a ratio below 1 indicates net loss, above 1 net gain. Ratios were tested against 1 with the Wilcoxon signed-rank test.</p>
+<p><strong>Drivers of P enrichment (A3).</strong> Linear mixed models <span class="citation" data-cites="bates2015 kuznetsova2017">(<a href="#ref-bates2015" role="doc-biblioref">Bates et al. 2015</a>; <a href="#ref-kuznetsova2017" role="doc-biblioref">Kuznetsova et al. 2017</a>)</span> were fitted for log EF<sub>P</sub> (topsoil carrier Ti) and log P-AL of the sludge with the area as random intercept and the standardised predictors sludge redox potential, water temperature, water depth, sludge thickness, drainage depth, log EF<sub>Fe</sub>, log C/P of the sludge and the pore-water ratios log Ca/Cl, log Mg/Cl and log S/Cl. Redox, temperature, depth and EF<sub>Fe</sub> were the pre-specified tests of H2 and H3; the other terms are exploratory and Holm-corrected. Variance inflation factors were checked (all ≤ 5). Marginal and conditional R<sup>2</sup> follow <span class="citation" data-cites="nakagawa2013 ludecke2021">Nakagawa and Schielzeth (<a href="#ref-nakagawa2013" role="doc-biblioref">2013</a>; <a href="#ref-ludecke2021" role="doc-biblioref">Lüdecke et al. 2021</a>)</span>. To separate within-area from between-area relations, the models were refitted with the predictors centred on their area means <span class="citation" data-cites="mundlak1978">(<a href="#ref-mundlak1978" role="doc-biblioref">Mundlak 1978</a>)</span>; the within-area coefficients are reported alongside the overall ones.</p>
+<p><strong>Variance components (A8).</strong> For log EF<sub>P</sub>, log P-AL, log total P and log pore-water P, the variance was partitioned between areas, between ditches within areas and within ditches with a random-intercept model on all available observations (229 ditches, 58–64 of them with a second measurement in 2026). Repeatability was expressed as the standard deviation of the log ratio 2026/2024 and as the corresponding factor.</p>
+<p><strong>External signature (A10).</strong> Pore-water Cl, Mg/Cl, Na/Cl and S/Cl and the P pools of sludge and bank in Assendelft (n = 6) were compared with the other western areas and the east with Wilcoxon rank-sum tests and against the seawater ratios (Mg/Cl 0.097, Na/Cl 0.86, SO<sub>4</sub>/Cl 0.052 on a molar basis).</p>
+<p><strong>Change within ditches (A9).</strong> For the 64 work-package-2 ditches sampled in 2024 and 2026 at the same locations, the change in log P-AL, log total P and log pore-water P was related to the change in sludge redox potential, water temperature, water depth and sludge thickness by Spearman correlation and by a mixed model with the area as random intercept. Management treatments were not analysed here.</p>
+<p><strong>Vegetation response (A11).</strong> The response of submerged vegetation to sludge P-AL was estimated from the vegetation survey of the water zone of the same transect (cover of submerged macrophytes in % and number of submerged species). Three complementary models were fitted with log<sub>2</sub> P-AL as predictor and the area as random intercept, so that effects are expressed per doubling of P-AL. (i) A logistic mixed model for the presence of submerged vegetation (cover &gt; 0 or at least one species), from which the P-AL at which the population-level probability of presence falls to 0.8 (ED80, the onset of the decline) and to 0.5 (ED50) was derived, with 95 % intervals from 300 parametric bootstrap samples; water depth was added as a sensitivity check. (ii) Piecewise (broken-stick) regression <span class="citation" data-cites="toms2003">(<a href="#ref-toms2003" role="doc-biblioref">Toms and Lesperance 2003</a>)</span> for the number of species (Poisson mixed model) and for presence (constant probability up to a breakpoint, then a decline), with the breakpoint found by a grid search over the 5th–95th percentile of log<sub>2</sub> P-AL, a profile-likelihood 95 % interval (deviance within 3.84 of the minimum) and AIC compared with a model without breakpoint (the breakpoint counted as one extra parameter). (iii) Quantile regression at the 90th percentile <span class="citation" data-cites="koenker1978 cade2003">(<a href="#ref-koenker1978" role="doc-biblioref">Koenker and Bassett 1978</a>; <a href="#ref-cade2003" role="doc-biblioref">Cade and Noon 2003</a>)</span> of submerged cover on log<sub>2</sub> P-AL, which describes the upper envelope of cover when P-AL acts as a limiting factor, with the P-AL at which the envelope reaches zero cover and a 95 % interval from 500 bootstrap samples of ditches within areas. Full results are given in Appendix A.</p>
+<p>All analyses were done in R 4.5 <span class="citation" data-cites="rcore2025">(<a href="#ref-rcore2025" role="doc-biblioref">R Core Team 2025</a>)</span> with data.table, lme4, lmerTest, performance, nnls, quantreg and ggplot2. The code is available (see Data availability).</p>
+</section>
+</section>
+<section id="results" class="level1" data-number="3">
+<h1 data-number="3"><span class="header-section-number">3</span> Results</h1>
+<section id="origin-of-the-sludge-h1" class="level2" data-number="3.1">
+<h2 data-number="3.1" class="anchored" data-anchor-id="origin-of-the-sludge-h1"><span class="header-section-number">3.1</span> Origin of the sludge (H1)</h2>
+<p>The inert-element composition of the sludge lies between those of the two bank layers in most ditches (<a href="#fig-a2-ratios" class="quarto-xref">Figure&nbsp;1</a>). In the two-source model the bank topsoil contributed a median 68 % (IQR 31–99 %) of the mineral fraction, and the topsoil was the dominant source in 64 % of the ditches (<a href="#tbl-a2-mixing" class="quarto-xref">Table&nbsp;1</a>). The compositional check gave the same answer: the sludge was closer in clr distance to the topsoil than to the subsoil in 59 % of the ditches. The two-source model left a considerable misfit (median 0.25 on the closed composition), which the third, externally fitted end-member halved (0.13). The external end-member was quartz-rich and aluminium-poor (Si 0.83, Al 0.16 of the closed sum, against 0.80 and 0.19 in the banks), consistent with sandy field soil or inlet sediment rather than with peat. In the three-source model the median contributions were 39 % topsoil, 21 % subsoil and 23 % external (IQR 6–52 %; <a href="#fig-a2-fractions" class="quarto-xref">Figure&nbsp;2</a>), with a jackknife uncertainty of about 8 % per ditch. The pattern was similar in both regions; in the east the subsoil contribution was smaller (5 %) and the external share larger (31 %).</p>
+<div class="cell">
+<div class="cell-output-display">
+<div id="fig-a2-ratios" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-a2-ratios-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="figures/a2_mixing_ratios.png" class="img-fluid figure-img" width="302">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-a2-ratios-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;1: Si/Al and Ti/Al of the sludge versus the bank topsoil (0–25 cm) and subsoil (25–50 cm).
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="cell-output-display">
+<div id="fig-a2-fractions" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-a2-fractions-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="figures/a2_mixing_fractions.png" class="img-fluid figure-img" width="302">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-a2-fractions-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;2: Estimated contribution of the bank topsoil, the bank subsoil and an external, quartz-rich source to the mineral fraction of the sludge (NNLS on Si, Al, Ti, Ga and Nb).
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<div class="cell">
+<div id="tbl-a2-mixing" class="cell quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-a2-mixing-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;1: Mixing-model results per region: median (IQR) of the estimated source contributions and the share of ditches in which the topsoil dominates.
+</figcaption>
+<div aria-describedby="tbl-a2-mixing-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output-display">
+<table class="cell caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 5%">
+<col style="width: 2%">
+<col style="width: 14%">
+<col style="width: 12%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 15%">
+<col style="width: 21%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Region</th>
+<th style="text-align: right;">n</th>
+<th style="text-align: left;">Topsoil (2 sources)</th>
+<th style="text-align: left;">Topsoil-dominated</th>
+<th style="text-align: left;">Topsoil (3 sources)</th>
+<th style="text-align: left;">Subsoil (3 sources)</th>
+<th style="text-align: left;">External (3 sources)</th>
+<th style="text-align: left;">Nearest layer = topsoil (clr)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">all</td>
+<td style="text-align: right;">229</td>
+<td style="text-align: left;">0.68 (0.31-0.99)</td>
+<td style="text-align: left;">64%</td>
+<td style="text-align: left;">0.39 (0.00-0.63)</td>
+<td style="text-align: left;">0.21 (0.00-0.50)</td>
+<td style="text-align: left;">0.23 (0.06-0.52)</td>
+<td style="text-align: left;">59%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">west</td>
+<td style="text-align: right;">177</td>
+<td style="text-align: left;">0.65 (0.38-1.00)</td>
+<td style="text-align: left;">66%</td>
+<td style="text-align: left;">0.37 (0.00-0.62)</td>
+<td style="text-align: left;">0.26 (0.00-0.51)</td>
+<td style="text-align: left;">0.22 (0.06-0.52)</td>
+<td style="text-align: left;">58%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">east</td>
+<td style="text-align: right;">52</td>
+<td style="text-align: left;">0.79 (0.09-0.91)</td>
+<td style="text-align: left;">60%</td>
+<td style="text-align: left;">0.46 (0.03-0.67)</td>
+<td style="text-align: left;">0.05 (0.00-0.30)</td>
+<td style="text-align: left;">0.31 (0.06-0.52)</td>
+<td style="text-align: left;">62%</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</figure>
+</div>
+</div>
+</section>
+<section id="enrichment-of-p-fe-and-s-in-the-sludge-h3-h4" class="level2" data-number="3.2">
+<h2 data-number="3.2" class="anchored" data-anchor-id="enrichment-of-p-fe-and-s-in-the-sludge-h3-h4"><span class="header-section-number">3.2</span> Enrichment of P, Fe and S in the sludge (H3, H4)</h2>
+<p>Relative to the bank topsoil, the sludge was enriched in all six elements (<a href="#fig-a1-ef" class="quarto-xref">Figure&nbsp;3</a>, <a href="#tbl-a1-enrichment" class="quarto-xref">Table&nbsp;2</a>). The enrichment was strongest for S (median EF 3.2, IQR 2.4–4.9) and Ca (3.0, 2.1–4.5), followed by Mn (2.2), C (1.8), P (1.3, 1.1–1.6) and Fe (1.2, 1.1–1.4); all medians differed from 1 (p &lt; 0.001) and EF<sub>P</sub> exceeded 1 in 80 % of the ditches. Against the subsoil only P (1.5) and Mn (1.5) remained enriched; Fe, S and Ca were at parity and C was depleted (0.88). Contrary to H3, the sludge was therefore not depleted in iron: EF<sub>Fe</sub> was slightly above 1 against the topsoil and about 1 against the subsoil. S and Ca were more strongly enriched in the east than in the west (S 4.3 versus 3.1, Ca 3.8 versus 2.7; Holm-corrected p ≤ 0.01), whereas EF<sub>P</sub> and EF<sub>Fe</sub> did not differ between regions. The results were insensitive to the carrier: EFs with Al or Nb agreed with those with Ti (Spearman ρ &gt; 0.92) and gave the same ranking. EF<sub>P</sub> was higher in ditches sampled in 2024 than in 2025 (1.42 versus 1.19), which may reflect the drier summer of 2025 or the different set of areas sampled in each year.</p>
+<div class="cell">
+<div class="cell-output-display">
+<div id="fig-a1-ef" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-a1-ef-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="figures/a1_enrichment_factors.png" class="img-fluid figure-img" width="302">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-a1-ef-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;3: Enrichment factors (X/Ti in sludge divided by X/Ti in the bank topsoil) for P, Fe, S, Ca, Mn and C, per region.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<div class="cell">
+<div id="tbl-a1-enrichment" class="cell quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-a1-enrichment-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;2: Enrichment factors (carrier Ti) of the sludge relative to the bank layers: median (IQR), share of ditches with EF &gt; 1 and Wilcoxon test against 1 (Holm-corrected).
+</figcaption>
+<div aria-describedby="tbl-a1-enrichment-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output-display">
+<table class="cell caption-top table table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Layer</th>
+<th style="text-align: left;">Element</th>
+<th style="text-align: right;">n</th>
+<th style="text-align: left;">Median (IQR)</th>
+<th style="text-align: left;">Share &gt; 1</th>
+<th style="text-align: left;">p</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">bank 0-25 cm</td>
+<td style="text-align: left;">P</td>
+<td style="text-align: right;">229</td>
+<td style="text-align: left;">1.31 (1.06-1.61)</td>
+<td style="text-align: left;">80%</td>
+<td style="text-align: left;">&lt;0.001</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">bank 0-25 cm</td>
+<td style="text-align: left;">Fe</td>
+<td style="text-align: right;">229</td>
+<td style="text-align: left;">1.21 (1.06-1.36)</td>
+<td style="text-align: left;">81%</td>
+<td style="text-align: left;">&lt;0.001</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">bank 0-25 cm</td>
+<td style="text-align: left;">S</td>
+<td style="text-align: right;">229</td>
+<td style="text-align: left;">3.23 (2.38-4.93)</td>
+<td style="text-align: left;">97%</td>
+<td style="text-align: left;">&lt;0.001</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">bank 0-25 cm</td>
+<td style="text-align: left;">Ca</td>
+<td style="text-align: right;">229</td>
+<td style="text-align: left;">3.00 (2.05-4.51)</td>
+<td style="text-align: left;">95%</td>
+<td style="text-align: left;">&lt;0.001</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">bank 0-25 cm</td>
+<td style="text-align: left;">Mn</td>
+<td style="text-align: right;">229</td>
+<td style="text-align: left;">2.18 (1.20-3.85)</td>
+<td style="text-align: left;">82%</td>
+<td style="text-align: left;">&lt;0.001</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">bank 0-25 cm</td>
+<td style="text-align: left;">C</td>
+<td style="text-align: right;">229</td>
+<td style="text-align: left;">1.76 (1.38-2.35)</td>
+<td style="text-align: left;">92%</td>
+<td style="text-align: left;">&lt;0.001</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">bank 25-50 cm</td>
+<td style="text-align: left;">P</td>
+<td style="text-align: right;">229</td>
+<td style="text-align: left;">1.50 (1.03-2.11)</td>
+<td style="text-align: left;">76%</td>
+<td style="text-align: left;">&lt;0.001</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">bank 25-50 cm</td>
+<td style="text-align: left;">Fe</td>
+<td style="text-align: right;">229</td>
+<td style="text-align: left;">0.98 (0.73-1.23)</td>
+<td style="text-align: left;">48%</td>
+<td style="text-align: left;">0.1976</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">bank 25-50 cm</td>
+<td style="text-align: left;">S</td>
+<td style="text-align: right;">229</td>
+<td style="text-align: left;">0.98 (0.53-2.06)</td>
+<td style="text-align: left;">49%</td>
+<td style="text-align: left;">1.0000</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">bank 25-50 cm</td>
+<td style="text-align: left;">Ca</td>
+<td style="text-align: right;">229</td>
+<td style="text-align: left;">1.13 (0.51-1.99)</td>
+<td style="text-align: left;">54%</td>
+<td style="text-align: left;">1.0000</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">bank 25-50 cm</td>
+<td style="text-align: left;">Mn</td>
+<td style="text-align: right;">229</td>
+<td style="text-align: left;">1.52 (0.71-3.11)</td>
+<td style="text-align: left;">66%</td>
+<td style="text-align: left;">&lt;0.001</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">bank 25-50 cm</td>
+<td style="text-align: left;">C</td>
+<td style="text-align: right;">229</td>
+<td style="text-align: left;">0.88 (0.49-1.39)</td>
+<td style="text-align: left;">41%</td>
+<td style="text-align: left;">0.0071</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</figure>
+</div>
+</div>
+<p>The modest enrichment in total P contrasts with a large shift in P availability (<a href="#fig-a6-pools" class="quarto-xref">Figure&nbsp;4</a>, <a href="#tbl-a6-pools" class="quarto-xref">Table&nbsp;3</a>). Total P (XRF) was the same in sludge and bank topsoil (median 44 versus 46 mmol kg<sup>−1</sup>; paired p = 0.74), but P-AL was 4.3 times higher in the sludge (6.8 versus 1.4 mmol kg<sup>−1</sup>) and CaCl<sub>2</sub>-extractable P 3.1 times (0.30 versus 0.10 mmol kg<sup>−1</sup>). The reactive share of total P was 16 % (IQR 11–23 %) in the sludge against 3 % (2–5 %) in the bank, a within-ditch ratio of 5.2 (p &lt; 0.001; <a href="#fig-a6-reactive" class="quarto-xref">Figure&nbsp;5</a>). Pore-water P corresponded to 0.82 mmol kg<sup>−1</sup> dry sludge, about 12 % of P-AL. The non-reactive pool was accordingly smaller in the sludge than in the bank (32 versus 44 mmol kg<sup>−1</sup>). The reactive share was higher in the west than in the east (median 17 % versus 11 %) and highest in the 19 western ditches with calcareous sludge (27 %) and the 33 brackish ditches (22 %), where P-AL also dissolves calcium-bound P; in the six calcareous eastern ditches the reactive share was only 2 %. The Mehlich-3 P saturation index of the bank (2024 samples) was low throughout, median 0.007 in the topsoil and 0.004 in the subsoil, with no regional difference.</p>
+<div class="cell">
+<div class="cell-output-display">
+<div id="fig-a6-pools" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-a6-pools-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="figures/a6_p_pools.png" class="img-fluid figure-img" width="302">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-a6-pools-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;4: Operational P pools (pore water, CaCl2, AL, total) in sludge and bank.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="cell-output-display">
+<div id="fig-a6-reactive" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-a6-reactive-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="figures/a6_p_reactive.png" class="img-fluid figure-img" width="302">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-a6-reactive-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;5: Reactive share of total P (P-AL / total P) in sludge and bank layers per region; symbols mark calcareous or brackish sludge where P-AL also dissolves calcium phosphate.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<div class="cell">
+<div id="tbl-a6-pools" class="cell quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-a6-pools-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;3: P pools in sludge and bank topsoil (median, mmol P/kg dry matter), the median within-ditch ratio and the paired Wilcoxon test (Holm-corrected).
+</figcaption>
+<div aria-describedby="tbl-a6-pools-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output-display">
+<table class="cell caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 22%">
+<col style="width: 5%">
+<col style="width: 11%">
+<col style="width: 19%">
+<col style="width: 29%">
+<col style="width: 10%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Pool</th>
+<th style="text-align: right;">n</th>
+<th style="text-align: right;">Sludge</th>
+<th style="text-align: right;">Bank 0-25 cm</th>
+<th style="text-align: right;">Ratio sludge : bank</th>
+<th style="text-align: left;">p</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">P_CaCl2</td>
+<td style="text-align: right;">229</td>
+<td style="text-align: right;">0.2970</td>
+<td style="text-align: right;">0.0994</td>
+<td style="text-align: right;">3.14</td>
+<td style="text-align: left;">&lt;0.001</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">P_AL</td>
+<td style="text-align: right;">229</td>
+<td style="text-align: right;">6.7600</td>
+<td style="text-align: right;">1.3800</td>
+<td style="text-align: right;">4.35</td>
+<td style="text-align: left;">&lt;0.001</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">P_total_xrf</td>
+<td style="text-align: right;">229</td>
+<td style="text-align: right;">43.6000</td>
+<td style="text-align: right;">45.9000</td>
+<td style="text-align: right;">1.03</td>
+<td style="text-align: left;">0.74</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">reactive_share</td>
+<td style="text-align: right;">229</td>
+<td style="text-align: right;">0.1620</td>
+<td style="text-align: right;">0.0312</td>
+<td style="text-align: right;">5.16</td>
+<td style="text-align: left;">&lt;0.001</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">nonreactive</td>
+<td style="text-align: right;">229</td>
+<td style="text-align: right;">32.2000</td>
+<td style="text-align: right;">44.0000</td>
+<td style="text-align: right;">0.73</td>
+<td style="text-align: left;">&lt;0.001</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">CaCl2_over_AL</td>
+<td style="text-align: right;">229</td>
+<td style="text-align: right;">0.0481</td>
+<td style="text-align: right;">0.0681</td>
+<td style="text-align: right;">0.68</td>
+<td style="text-align: left;">&lt;0.001</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</figure>
+</div>
+</div>
+<p>The iron in the sludge is largely bound by sulfur (<a href="#fig-a4-ratios" class="quarto-xref">Figure&nbsp;6</a>). On the basis of the acid digestion the molar Fe/S ratio was 0.55 (IQR 0.42–0.88): S exceeded Fe in 81 % of the ditches, so that the free iron estimate was zero in most of them. Only in the east, where Fe/S was 0.88 and the pore-water Fe/S 3.2, did 40 % of the ditches have iron in excess of sulfur. The solid-phase Fe/P ratio was 9.2 (west 8.1, east 12.2; p &lt; 0.001), far above the threshold of 1 at which P binding is considered exhausted, but the pore-water Fe/P was 0.37 and lay below 1 in 66 % of the ditches (west 77 %, east 29 %). The two analytical methods differed systematically (<a href="#fig-a4-bland-altman" class="quarto-xref">Figure&nbsp;7</a>, <a href="#tbl-a4-bland-altman" class="quarto-xref">Table&nbsp;4</a>): XRF gave 1.51 times the Fe, 1.15 times the P and 0.58 times the S of the digestion, with 95 % limits of agreement of a factor 1.3 to 1.7 and Spearman ρ ≥ 0.92. On the XRF basis the Fe/S ratio was 1.46 and 31 % of the iron was free. The qualitative conclusion is the same on either basis, but the quantity of free iron depends on which S determination is trusted, and this uncertainty is carried through the discussion.</p>
+<div class="cell">
+<div class="cell-output-display">
+<div id="fig-a4-ratios" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-a4-ratios-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="figures/a4_fe_s_p_ratios.png" class="img-fluid figure-img" width="302">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-a4-ratios-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;6: Molar Fe/S and Fe/P in the solid phase and pore water of the sludge.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="cell-output-display">
+<div id="fig-a4-bland-altman" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-a4-bland-altman-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="figures/a4_bland_altman.png" class="img-fluid figure-img" width="302">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-a4-bland-altman-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;7: Agreement between XRF and acid digestion for Fe, P and S in the sludge (Bland-Altman on log10 scale).
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<div class="cell">
+<div id="tbl-a4-bland-altman" class="cell quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-a4-bland-altman-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;4: XRF relative to acid digestion in the sludge: mean ratio, 95% limits of agreement and Spearman correlation.
+</figcaption>
+<div aria-describedby="tbl-a4-bland-altman-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output-display">
+<table class="cell caption-top table table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Element</th>
+<th style="text-align: right;">n</th>
+<th style="text-align: right;">XRF : digestion</th>
+<th style="text-align: left;">Limits of agreement</th>
+<th style="text-align: right;">rho</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Fe</td>
+<td style="text-align: right;">229</td>
+<td style="text-align: right;">1.51</td>
+<td style="text-align: left;">1.17-1.95</td>
+<td style="text-align: right;">0.92</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">P</td>
+<td style="text-align: right;">229</td>
+<td style="text-align: right;">1.15</td>
+<td style="text-align: left;">0.84-1.58</td>
+<td style="text-align: right;">0.92</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">S</td>
+<td style="text-align: right;">229</td>
+<td style="text-align: right;">0.58</td>
+<td style="text-align: left;">0.41-0.81</td>
+<td style="text-align: right;">0.94</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</figure>
+</div>
+</div>
+<p>The organic matter of the sludge was not more decomposed than the bank topsoil in terms of C/P (<a href="#fig-a5-cp" class="quarto-xref">Figure&nbsp;9</a>). The molar C/P of the sludge (561, IQR 440–679) lay between that of the topsoil (379) and the subsoil (1006), 1.35 times the topsoil value (p &lt; 0.001) and half the subsoil value. The bank C/N was 12 in both layers and did not differ between regions. Compared with the composition expected from mixing of the two bank layers in the proportions of A2, the sludge contained per unit Ti 13 % more C, 36 % more P, 6 % more Fe, 51 % more S and 51 % more Ca (all medians &gt; 1, p &lt; 0.001; <a href="#fig-a5-obs-exp" class="quarto-xref">Figure&nbsp;8</a>). The sludge has thus gained rather than lost carbon relative to its mineral matrix, and the gain in P exceeds the gain in C: the lower C/P of the sludge compared with the subsoil is due to P accumulation rather than to C loss. In the east the C and Fe gains were absent (1.08 and 0.94) and the S and Ca gains larger (1.81 and 1.58).</p>
+<div class="cell">
+<div class="cell-output-display">
+<div id="fig-a5-obs-exp" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-a5-obs-exp-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="figures/a5_observed_expected.png" class="img-fluid figure-img" width="302">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-a5-obs-exp-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;8: Observed X/Ti of the sludge relative to the value expected from mixing of the bank layers (A2): values below 1 indicate net loss, above 1 net gain.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="cell-output-display">
+<div id="fig-a5-cp" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-a5-cp-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="figures/a5_cp_ratio.png" class="img-fluid figure-img" width="302">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-a5-cp-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;9: Molar C/P and C/N of sludge and bank layers.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="sulfur-from-the-bank-to-the-sludge-h6" class="level2" data-number="3.3">
+<h2 data-number="3.3" class="anchored" data-anchor-id="sulfur-from-the-bank-to-the-sludge-h6"><span class="header-section-number">3.3</span> Sulfur from the bank to the sludge (H6)</h2>
+<p>The bank profile was strongly stratified in sulfur (<a href="#fig-a12-sulfur" class="quarto-xref">Figure&nbsp;10</a>, <a href="#tbl-a12-sulfur" class="quarto-xref">Table&nbsp;5</a>). The subsoil (25–50 cm) contained 0.29 mol S kg<sup>−1</sup> (IQR 0.17–0.40), 2.4 times as much as the topsoil (0.12, 0.08–0.19). Normalised to the mineral matrix, the topsoil had lost two thirds of its S relative to the subsoil (r<sub>S</sub> 0.32, IQR 0.16–0.54; below 1 in 92 % of the ditches, p &lt; 0.001). The depletion was also visible per unit organic carbon (S/TOC 0.0068 versus 0.0112 mol mol<sup>−1</sup>), so it is not a dilution by fresh organic matter. The subsoil was rich in S in peat profiles (median 0.33–0.39 mol kg<sup>−1</sup> across the three trophic classes) and about half as rich in mineral-rich profiles (0.11–0.19; p &lt; 0.001), and the topsoil depletion was strongest where the subsoil held most S (r<sub>S</sub> 0.17–0.22 in peat against 0.49–0.56 in mineral-rich profiles). The sludge had the S/Ti ratio of the subsoil (EF<sub>S</sub> against the subsoil 0.99, IQR 0.53–2.06), and the enrichment of S against the topsoil (EF<sub>S</sub> 3.2) mirrored the depletion of the topsoil (1/r<sub>S</sub> 3.1). Sludge S followed bank S over all ditches (ρ 0.68 with the topsoil, 0.60 with the subsoil) and within areas (ρ 0.37 and 0.34; Holm-corrected p &lt; 0.001).</p>
+<p>In the sludge, S exceeded Fe in 81 % of the ditches on the digestion basis, and the median S/Fe of 1.82 (west 1.93, east 1.13; p &lt; 0.001) was close to the stoichiometry of pyrite. In 39 % of the ditches (west 44 %, east 23 %) S/Fe exceeded 2, so that part of the S must be present in another form, such as organic S. The bank was acidic (pH-CaCl<sub>2</sub> 4.8 in the topsoil and 4.9 in the subsoil; 4.3 in the east), the sludge much less so (6.2). The pore water showed no general sulfate excess: S/Cl was below the seawater ratio in 65 % of the ditches (median 0.038 against 0.052). The sulfate excess was correlated with subsoil S over all ditches (ρ 0.25, p &lt; 0.001) but not within areas (ρ −0.01). Drainage depth was only weakly related to the sulfur profile: deeper drainage went with less S in the subsoil (within areas ρ −0.14, p = 0.03) and a smaller contrast between topsoil and subsoil (ρ 0.13, p = 0.05), neither of which remained significant after Holm correction.</p>
+<div class="cell">
+<div class="cell-output-display">
+<div id="fig-a12-sulfur" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-a12-sulfur-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="figures/a12_sulfur_profile.png" class="img-fluid figure-img" width="302">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-a12-sulfur-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;10: Sulfur from bank to sludge. A: S/Ti (XRF) in the bank topsoil (0–25 cm), bank subsoil (25–50 cm) and sludge per region (log scale). B: molar S/Fe of the sludge (acid digestion); dashed lines give the stoichiometry of FeS (1) and pyrite, FeS2 (2).
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<div class="cell">
+<div id="tbl-a12-sulfur" class="cell quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-a12-sulfur-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;5: Sulfur in bank and sludge: median (IQR) for all ditches and per region, with the Holm-corrected Wilcoxon test between regions. S contents and S/Ti from XRF, S/Fe of the sludge from the acid digestion; r_S = (S/Ti) topsoil / (S/Ti) subsoil.
+</figcaption>
+<div aria-describedby="tbl-a12-sulfur-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output-display">
+<table class="cell caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 20%">
+<col style="width: 21%">
+<col style="width: 21%">
+<col style="width: 21%">
+<col style="width: 14%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Variable</th>
+<th style="text-align: left;">All</th>
+<th style="text-align: left;">West</th>
+<th style="text-align: left;">East</th>
+<th style="text-align: left;">p (west vs east)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">S bank 0-25 cm (mol/kg)</td>
+<td style="text-align: left;">0.121 (0.0761-0.186)</td>
+<td style="text-align: left;">0.144 (0.0983-0.202)</td>
+<td style="text-align: left;">0.0701 (0.0528-0.114)</td>
+<td style="text-align: left;">&lt; 0.001</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">S bank 25-50 cm (mol/kg)</td>
+<td style="text-align: left;">0.289 (0.173-0.4)</td>
+<td style="text-align: left;">0.325 (0.213-0.417)</td>
+<td style="text-align: left;">0.15 (0.103-0.287)</td>
+<td style="text-align: left;">&lt; 0.001</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">S sludge (mol/kg)</td>
+<td style="text-align: left;">0.326 (0.246-0.44)</td>
+<td style="text-align: left;">0.342 (0.271-0.443)</td>
+<td style="text-align: left;">0.237 (0.173-0.4)</td>
+<td style="text-align: left;">&lt; 0.001</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">S/Ti bank 0-25 cm</td>
+<td style="text-align: left;">2.74 (1.72-4.87)</td>
+<td style="text-align: left;">3.23 (1.91-5.39)</td>
+<td style="text-align: left;">1.96 (0.97-3.23)</td>
+<td style="text-align: left;">&lt; 0.001</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">S/Ti bank 25-50 cm</td>
+<td style="text-align: left;">10.3 (4.63-20.5)</td>
+<td style="text-align: left;">10.8 (5.18-19.7)</td>
+<td style="text-align: left;">5.39 (3.13-49.1)</td>
+<td style="text-align: left;">1.000</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">S/Ti sludge</td>
+<td style="text-align: left;">10.3 (6-15.5)</td>
+<td style="text-align: left;">10.4 (6.38-16.2)</td>
+<td style="text-align: left;">8.59 (4.59-15.1)</td>
+<td style="text-align: left;">0.412</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">r_S (topsoil / subsoil)</td>
+<td style="text-align: left;">0.321 (0.161-0.544)</td>
+<td style="text-align: left;">0.329 (0.192-0.551)</td>
+<td style="text-align: left;">0.178 (0.0536-0.511)</td>
+<td style="text-align: left;">0.064</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">EF_S against topsoil</td>
+<td style="text-align: left;">3.23 (2.38-4.93)</td>
+<td style="text-align: left;">3.05 (2.2-4.75)</td>
+<td style="text-align: left;">4.31 (3.02-7)</td>
+<td style="text-align: left;">0.003</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">EF_S against subsoil</td>
+<td style="text-align: left;">0.985 (0.533-2.06)</td>
+<td style="text-align: left;">0.994 (0.553-1.68)</td>
+<td style="text-align: left;">0.926 (0.22-2.53)</td>
+<td style="text-align: left;">1.000</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">S/TOC bank 0-25 cm</td>
+<td style="text-align: left;">0.00681 (0.00563-0.00891)</td>
+<td style="text-align: left;">0.00722 (0.00617-0.00939)</td>
+<td style="text-align: left;">0.00485 (0.00412-0.00662)</td>
+<td style="text-align: left;">&lt; 0.001</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">S/TOC bank 25-50 cm</td>
+<td style="text-align: left;">0.0112 (0.00763-0.0141)</td>
+<td style="text-align: left;">0.012 (0.00926-0.0151)</td>
+<td style="text-align: left;">0.00603 (0.00477-0.00951)</td>
+<td style="text-align: left;">&lt; 0.001</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Fe/S bank 0-25 cm</td>
+<td style="text-align: left;">4.59 (2.84-8.29)</td>
+<td style="text-align: left;">3.87 (2.62-6.4)</td>
+<td style="text-align: left;">8.47 (4.45-15)</td>
+<td style="text-align: left;">&lt; 0.001</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Fe/S bank 25-50 cm</td>
+<td style="text-align: left;">1.64 (0.996-3.37)</td>
+<td style="text-align: left;">1.41 (0.978-2.69)</td>
+<td style="text-align: left;">3.07 (1.39-6.02)</td>
+<td style="text-align: left;">&lt; 0.001</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">S/Fe sludge (digestion)</td>
+<td style="text-align: left;">1.82 (1.14-2.38)</td>
+<td style="text-align: left;">1.93 (1.39-2.39)</td>
+<td style="text-align: left;">1.13 (0.76-1.63)</td>
+<td style="text-align: left;">&lt; 0.001</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">S/Cl pore water</td>
+<td style="text-align: left;">0.0375 (0.0184-0.0737)</td>
+<td style="text-align: left;">0.0387 (0.019-0.0753)</td>
+<td style="text-align: left;">0.0279 (0.017-0.0692)</td>
+<td style="text-align: left;">1.000</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">pH-CaCl2 bank 0-25 cm</td>
+<td style="text-align: left;">4.79 (4.3-5.25)</td>
+<td style="text-align: left;">4.86 (4.52-5.33)</td>
+<td style="text-align: left;">4.28 (3.98-4.91)</td>
+<td style="text-align: left;">0.001</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">pH-CaCl2 bank 25-50 cm</td>
+<td style="text-align: left;">4.91 (4.55-5.26)</td>
+<td style="text-align: left;">4.94 (4.67-5.3)</td>
+<td style="text-align: left;">4.34 (4.09-5.04)</td>
+<td style="text-align: left;">&lt; 0.001</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">pH-CaCl2 sludge</td>
+<td style="text-align: left;">6.22 (5.61-6.88)</td>
+<td style="text-align: left;">6.38 (5.78-6.92)</td>
+<td style="text-align: left;">5.52 (5.22-6.2)</td>
+<td style="text-align: left;">&lt; 0.001</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</figure>
+</div>
+</div>
+</section>
+<section id="drivers-of-p-enrichment-h2h5" class="level2" data-number="3.4">
+<h2 data-number="3.4" class="anchored" data-anchor-id="drivers-of-p-enrichment-h2h5"><span class="header-section-number">3.4</span> Drivers of P enrichment (H2–H5)</h2>
+<p>The enrichment of P in the sludge was explained almost entirely by the enrichment of iron (<a href="#fig-a3-coefs" class="quarto-xref">Figure&nbsp;11</a>, <a href="#tbl-a3-fit" class="quarto-xref">Table&nbsp;6</a>). In the mixed model for log EF<sub>P</sub> (219 ditches, 34 areas) the fixed effects explained 53 % of the variance (conditional R<sup>2</sup> 0.60) and only 14 % of the variance lay between areas. log EF<sub>Fe</sub> had a standardised effect of +0.30 per SD (p &lt; 0.001) and log C/P of −0.11 (p &lt; 0.001); the pre-specified conditions in the ditch, redox potential (−0.01), water depth (−0.02), water temperature (+0.02) and drainage depth, had no detectable effect, nor had the pore-water ion ratios. The within-area coefficients were the same (EF<sub>Fe</sub> +0.28, C/P −0.14), so the relation is not an artefact of area differences.</p>
+<p>P-AL of the sludge behaved differently. Its mixed model had a marginal R<sup>2</sup> of only 0.13 but a conditional R<sup>2</sup> of 0.79, with 76 % of the variance between areas. Within the fixed effects, pore-water Mg/Cl (+0.34 per SD, p &lt; 0.001), Ca/Cl (−0.32, p = 0.009) and C/P of the sludge (−0.19, p &lt; 0.001) were the only significant terms; redox potential, temperature, water depth, drainage depth and EF<sub>Fe</sub> were not. The Mg/Cl and Ca/Cl terms are collinear (VIF 5.0 and 3.6) and together describe a water type: P-AL is high where the pore water is magnesium-rich relative to calcium, which is the signature of brackish and sulfate-reduced water in the western polders. Within areas the same terms remained (Mg/Cl +0.30, Ca/Cl −0.26, C/P −0.17). The conditions in the ditch on the day of sampling (H2) therefore explain neither the enrichment nor the availability of P.</p>
+<div class="cell">
+<div class="cell-output-display">
+<div id="fig-a3-coefs" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-a3-coefs-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="figures/a3_mixed_model_coefs.png" class="img-fluid figure-img" width="302">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-a3-coefs-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;11: Standardised effects on P enrichment of the sludge (mixed model, area as random effect).
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<div class="cell">
+<div id="tbl-a3-fit" class="cell quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-a3-fit-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;6: Fit of the mixed models: marginal and conditional R2 and the share of variance between areas (ICC).
+</figcaption>
+<div aria-describedby="tbl-a3-fit-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output-display">
+<table class="cell caption-top table table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Response</th>
+<th style="text-align: right;">n</th>
+<th style="text-align: right;">Areas</th>
+<th style="text-align: right;">R2 marginal</th>
+<th style="text-align: right;">R2 conditional</th>
+<th style="text-align: right;">ICC area</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">log_EF_P</td>
+<td style="text-align: right;">219</td>
+<td style="text-align: right;">34</td>
+<td style="text-align: right;">0.53</td>
+<td style="text-align: right;">0.60</td>
+<td style="text-align: right;">0.14</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">log_P_AL</td>
+<td style="text-align: right;">219</td>
+<td style="text-align: right;">34</td>
+<td style="text-align: right;">0.13</td>
+<td style="text-align: right;">0.79</td>
+<td style="text-align: right;">0.76</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</figure>
+</div>
+</div>
+<p>The variance partitioning confirms this contrast (<a href="#fig-a8-variance" class="quarto-xref">Figure&nbsp;12</a>). For P-AL of the sludge 79 % of the variance lay between areas, 15 % between ditches within areas and 6 % within ditches; for total P the shares were 54, 36 and 10 %. EF<sub>P</sub>, by contrast, varied mostly between ditches (37 %) and within ditches (49 %), with only 14 % between areas; the within-ditch component includes the laboratory difference between the 2024 and 2026 bank samples. Pore-water P was 61 % area and 37 % within ditch, reflecting its dependence on the conditions at the time of sampling. The repeat sampling of 64 ditches gave a repeatability factor of 1.21 for P-AL, 1.14 for total P, 1.34 for EF<sub>P</sub> and 1.54 for pore-water P (one SD of the log ratio 2026/2024). Differences between areas in sludge P-AL of a factor 2 or more are therefore well outside the measurement noise.</p>
+<div class="cell">
+<div class="cell-output-display">
+<div id="fig-a8-variance" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-a8-variance-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="figures/a8_variance_components.png" class="img-fluid figure-img" width="302">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-a8-variance-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;12: Partitioning of the variance of P enrichment, P-AL, total P and pore-water P of the sludge between areas, between ditches within areas and within ditches (repeat sampling 2024 and 2026).
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The clearest external signature was found in Assendelft (<a href="#fig-a10-ratios" class="quarto-xref">Figure&nbsp;13</a>, <a href="#fig-a10-p" class="quarto-xref">Figure&nbsp;14</a>). Its pore water had a median Cl concentration of 36,500 µmol l<sup>−1</sup>, fourteen times that of the other western areas (2,590) and the east (2,170). The Mg/Cl ratio (0.097) was exactly the seawater ratio, against 0.33 elsewhere, and Na/Cl (0.74) was close to seawater (0.86); S/Cl (0.0017) was thirty times lower than the seawater sulfate ratio, which means that the sulfate of the marine water has been reduced almost completely. Both the sludge and the bank of Assendelft were P-rich: P-AL of the sludge was 17.2 mmol kg<sup>−1</sup> against 7.8 in the other western areas and 2.7 in the east, total P of the sludge 237 against 42 and 28 mmol kg<sup>−1</sup>, and P-AL of the bank topsoil 17.3 against 1.4 and 1.1 mmol kg<sup>−1</sup> (all Holm-corrected p &lt; 0.04). Exchangeable Ca and Mg of the bank did not differ. The P enrichment in Assendelft is thus not confined to the sludge but is a property of the whole soil profile, consistent with a marine, sulfide-rich seepage source in which P has been mobilised over the long term.</p>
+<div class="cell">
+<div class="cell-output-display">
+<div id="fig-a10-ratios" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-a10-ratios-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="figures/a10_assendelft_ratios.png" class="img-fluid figure-img" width="302">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-a10-ratios-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;13: Pore-water Cl, Mg/Cl, Na/Cl and S/Cl in Assendelft compared with the other western areas and the east; dashed lines give the seawater ratios.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="cell-output-display">
+<div id="fig-a10-p" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-a10-p-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="figures/a10_assendelft_p.png" class="img-fluid figure-img" width="302">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-a10-p-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;14: P pools in sludge and bank topsoil in Assendelft compared with the other western areas and the east.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The repeat sampling offers a within-ditch test of H2 that is free of area effects (<a href="#fig-a9-change" class="quarto-xref">Figure&nbsp;15</a>). Between 2024 and 2026 the sludge P-AL of the 64 ditches decreased by a median 9 % (p = 0.011, Holm-corrected 0.056), total P by 10 % (p &lt; 0.001) and pore-water P by 43 % (p &lt; 0.001), while the sludge redox potential (+6 mV), water depth (+1 cm) and sludge thickness (−2 cm) did not change and the water temperature was 1.2 °C lower. The change in P-AL was not related to the change in redox potential (Spearman ρ = −0.12) or temperature (0.06), nor to the changes in depth or sludge thickness, and the mixed model on the changes had no significant terms. The changes are thus a year effect common to all ditches, probably linked to the wetter 2024 and the drier 2025–2026 seasons, rather than a response to the local redox conditions.</p>
+<div class="cell">
+<div class="cell-output-display">
+<div id="fig-a9-change" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-a9-change-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="figures/a9_wp2_change.png" class="img-fluid figure-img" width="302">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-a9-change-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;15: Change in sludge P-AL between 2024 and 2026 in the WP2 ditches against the change in sludge redox and water temperature at the same locations.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="consequences-for-p-release-and-aquatic-vegetation" class="level2" data-number="3.5">
+<h2 data-number="3.5" class="anchored" data-anchor-id="consequences-for-p-release-and-aquatic-vegetation"><span class="header-section-number">3.5</span> Consequences for P release and aquatic vegetation</h2>
+<p>Pore-water P, the pool that is directly available to the water column, followed the P-AL stock of the sludge (Spearman ρ = 0.58 in the west and 0.36 in the east) and was only weakly related to the solid-phase Fe/P ratio (ρ = −0.14 and −0.30) and not at all to the free iron estimate. The pore-water Fe/P ratio was below 1 in two thirds of the ditches, and in three quarters of the western ditches: on release to the water column the dissolved iron cannot bind the dissolved P, and the sludge acts as a net P source whenever the overlying water is reduced or the sludge is resuspended. Submerged vegetation was present in 131 of the 226 ditches with a vegetation survey, and its occurrence declined steadily with the P-AL of the sludge (<a href="#fig-a11-threshold" class="quarto-xref">Figure&nbsp;16</a>, <a href="#tbl-a11-threshold" class="quarto-xref">Table&nbsp;7</a>). The odds of finding submerged vegetation fell by 80 % per doubling of P-AL (odds ratio 0.20, p &lt; 0.001); water depth did not change this. The probability of presence dropped below 0.8 at 4.4 mmol P kg<sup>−1</sup> (95 % interval 3.0–5.9; 31 mg P<sub>2</sub>O<sub>5</sub> per 100 g) and below 0.5 at 8.0 mmol kg<sup>−1</sup> (6.3–10.3; 57 mg per 100 g). The number of submerged species declined slowly below a breakpoint of 7.7 mmol kg<sup>−1</sup> (profile interval 3.0–9.9; 54 mg per 100 g; 21 % fewer species per doubling) and steeply above it (82 % fewer per doubling); the broken-stick model was better than a log-linear decline (ΔAIC = 8). There was no evidence for a plateau at low P-AL: a model with a constant probability of presence up to a breakpoint was not better than the log-linear logistic model (ΔAIC = +0.8), and the upper envelope of cover (90th percentile) fell by 23 percentage points per doubling from the lowest P-AL onwards, reaching zero at about 20 mmol kg<sup>−1</sup> (18–21). Below 3.8 mmol kg<sup>−1</sup> (27 mg per 100 g) nearly all ditches had submerged vegetation (96 %, median 3 species, median cover 30 %); between 3.8 and 7.7 mmol kg<sup>−1</sup> this fell to 59 % with a median of one species and no cover; above 15 mmol kg<sup>−1</sup> only 18 % of ditches had any submerged plants (<a href="#tbl-a11-classes" class="quarto-xref">Table&nbsp;8</a>).</p>
+<p>The response is therefore a transition zone rather than a sharp tipping point, running from about 4 to 8 mmol P kg<sup>−1</sup> (30–57 mg P<sub>2</sub>O<sub>5</sub> per 100 g). The median sludge P-AL in this dataset (6.8 mmol kg<sup>−1</sup>, 48 mg per 100 g) lies inside that zone, close to its upper end, and the median bank topsoil (1.4 mmol kg<sup>−1</sup>, 10 mg per 100 g) lies far below it. Eroded bank material therefore does not bring the ditch into the transition zone by itself; it is the transformation of P in the sludge that does.</p>
+<div class="cell">
+<div class="cell-output-display">
+<div id="fig-a11-threshold" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-a11-threshold-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="figures/a11_vegetation_threshold.png" class="img-fluid figure-img" width="302">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-a11-threshold-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;16: Submerged vegetation against the P-AL of the sludge (log scale; upper axis in mg P2O5 per 100 g). A: number of submerged species with the broken-stick Poisson fit, breakpoint (dashed) and its profile-likelihood interval (shaded). B: share of ditches with submerged vegetation per decile of P-AL (point size = n), the logistic fit (solid), the flat-then-decline fit (dotted) with its breakpoint (dashed, shaded interval) and the ED80 and ED50 (grey dotted). C: submerged cover with the 90th-percentile quantile regression and the P-AL at which it reaches zero (dashed, shaded interval).
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<div class="cell">
+<div id="tbl-a11-threshold" class="cell quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-a11-threshold-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;7: Thresholds of sludge P-AL for submerged vegetation from the three approaches (n = 226 ditches), in mmol P per kg and mg P2O5 per 100 g with 95 % intervals. AIC: model without breakpoint versus with breakpoint.
+</figcaption>
+<div aria-describedby="tbl-a11-threshold-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output-display">
+<table class="cell caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 22%">
+<col style="width: 11%">
+<col style="width: 14%">
+<col style="width: 7%">
+<col style="width: 10%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Method</th>
+<th style="text-align: left;">Response</th>
+<th style="text-align: left;">P-AL (mmol/kg)</th>
+<th style="text-align: left;">P-AL (mg P2O5/100 g)</th>
+<th style="text-align: right;">AIC linear</th>
+<th style="text-align: right;">AIC breakpoint</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">broken-stick Poisson GLMM</td>
+<td style="text-align: left;">number of submerged species</td>
+<td style="text-align: left;">7.7 (3.0-9.9)</td>
+<td style="text-align: left;">54 (21-70)</td>
+<td style="text-align: right;">602.7</td>
+<td style="text-align: right;">594.7</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">logistic GLMM, ED50</td>
+<td style="text-align: left;">presence of submerged vegetation</td>
+<td style="text-align: left;">8.0 (6.3-10.3)</td>
+<td style="text-align: left;">57 (44-73)</td>
+<td style="text-align: right;">228.5</td>
+<td style="text-align: right;">NA</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">logistic GLMM, ED80</td>
+<td style="text-align: left;">presence of submerged vegetation</td>
+<td style="text-align: left;">4.4 (3.0-5.9)</td>
+<td style="text-align: left;">31 (22-42)</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">logistic GLMM + water depth, ED50</td>
+<td style="text-align: left;">presence of submerged vegetation</td>
+<td style="text-align: left;">8.1 (NA-NA)</td>
+<td style="text-align: left;">58 (NA-NA)</td>
+<td style="text-align: right;">226.0</td>
+<td style="text-align: right;">NA</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">broken-stick logistic GLMM (flat, then decline)</td>
+<td style="text-align: left;">presence of submerged vegetation</td>
+<td style="text-align: left;">2.0 (1.3-3.4)</td>
+<td style="text-align: left;">15 (9-24)</td>
+<td style="text-align: right;">228.5</td>
+<td style="text-align: right;">229.3</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">quantile regression (tau = 0.9), x-intercept</td>
+<td style="text-align: left;">cover of submerged vegetation</td>
+<td style="text-align: left;">19.8 (17.8-21.2)</td>
+<td style="text-align: left;">140 (127-151)</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</figure>
+</div>
+</div>
+</section>
+</section>
+<section id="discussion" class="level1" data-number="4">
+<h1 data-number="4"><span class="header-section-number">4</span> Discussion</h1>
+<p><strong>Origin.</strong> The inert-element composition shows that the mineral fraction of the sludge is derived predominantly from the bank, and more from the oxidised topsoil than from the deeper peat, which supports H1. The quartz-rich external end-member that explains the remaining misfit points to sandy material from the fields or from inlet water, and in the east, where the peat is thin and sand is close to the surface, it contributes about a third. The conclusion rests on the assumption that Si, Al, Ti, Ga and Nb behave conservatively during erosion and deposition; biogenic silica from diatoms would bias the external share upwards, which is one reason not to over-interpret the 23 %.</p>
+<p><strong>Enrichment without iron loss.</strong> The sludge is enriched in P, S, Ca, Mn and C relative to the mineral matrix of the topsoil, but not depleted in iron, so H3 is rejected in its original form. Iron is not lost from the sludge; it is converted. The S enrichment of a factor 3 and the Fe/S ratio below 1 on the digestion basis show that the iron is present largely as sulfide, which has no P-binding capacity, and the P that the sludge has gained from the bank has not been retained by iron but has become extractable. This matches the mechanism of sulfate-induced eutrophication described for fens <span class="citation" data-cites="lamers1998 smolders2006">(<a href="#ref-lamers1998" role="doc-biblioref">Lamers et al. 1998</a>; <a href="#ref-smolders2006" role="doc-biblioref">Smolders et al. 2006</a>)</span>: the Fe/P ratio of the solid phase (9) is high, but the ratio that matters for release, that of the pore water, is below the threshold of 1 in most ditches <span class="citation" data-cites="geurts2008">(<a href="#ref-geurts2008" role="doc-biblioref">Geurts et al. 2008</a>)</span>. The strong coupling between EF<sub>P</sub> and EF<sub>Fe</sub> (R<sup>2</sup> 0.5) indicates that P and Fe are still transported and deposited together, presumably as Fe(III)-phosphate or P sorbed on iron oxides eroded from the aerobic topsoil, and that the decoupling happens afterwards, in the sludge.</p>
+<p><strong>A sulfur cycle between bank and sludge.</strong> The sulfur that binds the iron in the sludge does not have to be imported; most of it can be explained by the bank itself, which supports H6. The peat below 25 cm holds two to three times as much S per unit mineral matrix as the drained topsoil, and more in true peat than in mineral-rich profiles, consistent with pyrite and organic S that accumulated under reduced conditions. In the oxidised topsoil two thirds of this S has gone, also per unit carbon, which is the signature of the oxidation of pyrite and organic S after drainage <!-- TODO: reference pyrite oxidation in drained peat -->. The sludge recovers exactly the S/Ti of the subsoil, and its S enrichment against the topsoil is the mirror image of the topsoil depletion. The simplest explanation is a cycle within the ditch profile: S is oxidised to sulfate in the drained bank, transported to the ditch with drainage water and eroded material, and reduced again in the sludge, where it binds the iron as FeS and, judging from an S/Fe close to 2, largely as pyrite. In this cycle drainage plays a double role, because it supplies both the eroded P-bearing material (H1) and the sulfate that later deprives that material of its P-binding capacity. Within areas, deeper drainage went with less S at 25–50 cm and a smaller topsoil–subsoil contrast, as expected when the oxidation front reaches deeper, but these relations were weak and not significant after correction; the measured drainage depth is a single value, whereas pyrite oxidation integrates decades of lowered water tables. The pore water did not show a general sulfate excess over seawater, which is expected when the supplied sulfate is reduced in the sludge almost as fast as it arrives. Brackish seepage, as in Assendelft, is a second, regional sulfate source, but in most ditches the sulfate excess was below the seawater ratio, and the bank S profile is the more general explanation. The low pH of the eastern banks is more likely due to the oligotrophic peat itself than to pyrite oxidation, because pH was not related to bank S within areas. Whether the sulfur in the sludge is present as pyrite, iron monosulfide or organic S cannot be decided from total S; acid-volatile and chromium-reducible S should be measured in future surveys.</p>
+<p><strong>Accumulation, not decay.</strong> H4 is supported for accumulation but not for decay. The sludge contains more C per unit Ti than mixing of the bank layers predicts, and its C/P is lower than that of the subsoil because P has accumulated, not because C has been lost. Fresh organic matter from the vegetation and from the eroded topsoil evidently enters the sludge faster than it is mineralised under the reduced conditions. The C estimate for the sludge is based on loss on ignition and a fixed conversion factor, which is a limitation; TOC in the sludge should be measured in future surveys.</p>
+<p><strong>Conditions in the ditch.</strong> Neither the enrichment nor the availability of P was related to the redox potential, temperature or depth measured on the day of sampling, and the within-ditch changes over two years were not related to the changes in these conditions either. H2 is therefore not supported by this dataset. This does not mean that reduction is unimportant: nearly all sludges were strongly reduced (median −176 mV at pH 7), so the range of conditions may simply have been too narrow, and a single measurement is a poor proxy for the seasonal redox history. The drier summer of 2025 and the lower pore-water P in 2026 suggest that the seasonal water balance acts on all ditches together.</p>
+<p><strong>Regional patterns and external supply.</strong> Three quarters of the variance in sludge P-AL lies between areas, and the water type of the pore water is its best predictor. This points to the hydrochemistry of the area, the balance between calcium-rich inlet or seepage water and magnesium- and sulfate-rich brackish water, as the regional control on P availability, in line with the role of sulfate <span class="citation" data-cites="lamers1998">(<a href="#ref-lamers1998" role="doc-biblioref">Lamers et al. 1998</a>)</span> and of alkaline inlet water <span class="citation" data-cites="roelofs1991">(<a href="#ref-roelofs1991" role="doc-biblioref">Roelofs 1991</a>)</span> in the Dutch peat districts. Assendelft shows the extreme case: marine water, complete sulfate reduction and a soil profile that is enriched in P from top to bottom. H5 is supported for the brackish polders. In the iron-rich east the reactive share of P is low and the pore-water Fe/P high, and there the sludge is less of a P source.</p>
+<p><strong>A transition zone, not a tipping point.</strong> Submerged vegetation responds to the P-AL of the sludge along a continuous gradient: the probability of presence falls from 0.8 to 0.5 between about 4 and 8 mmol P kg<sup>−1</sup>, the loss of species accelerates above 8 mmol kg<sup>−1</sup>, and the maximum attainable cover declines from the lowest P-AL onwards. A single threshold value should therefore be read as a point within this zone, chosen for its purpose: about 4 mmol kg<sup>−1</sup> (30 mg P<sub>2</sub>O<sub>5</sub> per 100 g) as the level below which submerged vegetation is nearly always present, and about 8 mmol kg<sup>−1</sup> (57 mg per 100 g) as the level above which it is more often absent than present. Half of the ditches in this survey already lie above the lower limit, and the eastern ditches on thin peat are the main exception.</p>
+<p><strong>Implications for management.</strong> Because the sludge mineral matrix is bank material, measures that reduce bank erosion, such as fencing, gentler slopes and a smaller drainage depth, reduce the supply of P to the ditch at the source. A smaller drainage depth has a second benefit where the peat contains pyrite: it limits the oxidation of sulfur in the bank and thereby the supply of the sulfate that binds the iron in the sludge. Dredging removes the accumulated reactive P but not the hydrochemical conditions that make it available; in brackish and sulfate-rich areas the new sludge will become P-rich again. Where the P stock of the sludge exceeds the vegetation threshold by a factor of two, as in the median ditch here, dredging combined with bank protection is the only combination that can bring the ditch below it.</p>
+<p><strong>Limitations.</strong> The survey is a single measurement per ditch in one growing season, and the areas differ in many respects at once, so that regional and hydrochemical effects cannot be separated from land use and management. The bank was sampled once, in 2024 or 2025, with a laboratory shift between campaigns that affects TOC and clay but not P-AL; the enrichment factors use the XRF of the same campaign and are not affected. XRF and acid digestion disagree by a factor 1.5 for Fe and 0.6 for S, and the amount of free iron depends on which is used; the direction of the conclusions does not. Carbon in the sludge was estimated from loss on ignition. Pyrite was not measured directly: the sulfur analysis rests on total S, which includes organic S, and the interpretation of the bank S profile as pyrite oxidation is inferred from the depth pattern, not from S speciation. The external end-member of the mixing model is a statistical construct, not a measured source.</p>
+</section>
+<section id="conclusions" class="level1" data-number="5">
+<h1 data-number="5"><span class="header-section-number">5</span> Conclusions</h1>
+<ul>
+<li>The mineral fraction of the sludge in peat-meadow ditches is eroded bank material, mostly from the oxidised topsoil (median two-source share 68 %), with a quartz-rich external contribution of roughly a quarter.</li>
+<li>Relative to that bank material the sludge is enriched in P (1.3 times), S (3 times), Ca (3 times) and C, but not depleted in iron. The iron is bound by sulfur: S exceeds Fe in four fifths of the sludges.</li>
+<li>The sulfur comes largely from the bank itself. The drained topsoil has lost two thirds of the S that the deeper peat holds, as expected from oxidation of pyrite and organic S, and the sludge regains exactly the S content of the subsoil, with an S/Fe close to that of pyrite. Drainage thus supplies both the P-bearing bank material and the sulfate that strips it of its P-binding capacity.</li>
+<li>Total P in sludge and bank topsoil is the same, but P-AL is four times higher in the sludge and the reactive share of P five times higher. P accumulates in the sludge; the organic matter is not more decomposed than the topsoil.</li>
+<li>P enrichment is explained by iron enrichment, not by the redox potential, temperature or depth of the ditch. P availability is explained by the water type of the area: it is highest where the pore water is brackish and sulfate-reduced, and three quarters of its variance lies between areas.</li>
+<li>Reducing bank erosion addresses the source of the sludge; dredging addresses its reactive P stock. In brackish, sulfate-rich areas neither will suffice without changing the hydrochemistry.</li>
+</ul>
+</section>
+<section id="data-availability" class="level1" data-number="6">
+<h1 data-number="6"><span class="header-section-number">6</span> Data availability</h1>
+<p>The field and laboratory data were collected in the VeeST project and are held by the Nutriënten Management Instituut on behalf of the project partners and the participating water boards; access is subject to their agreement [TODO: arrangements]. The R scripts that produce all analyses, tables and figures in this paper are available in the project repository [TODO: public repository and DOI].</p>
+</section>
+<section id="appendix-a-estimation-of-the-vegetation-response-to-sludge-p-al" class="level1" data-number="7">
+<h1 data-number="7"><span class="header-section-number">7</span> Appendix A: estimation of the vegetation response to sludge P-AL</h1>
+<p>The vegetation survey recorded, per ditch and in the same year as the sludge sampling, the cover of submerged macrophytes in the water zone (%) and the number of submerged species. Of the 229 ditches, 226 had both a vegetation survey and a sludge P-AL value. P-AL was log<sub>2</sub>-transformed so that all slopes are per doubling of P-AL; 1 mmol P kg<sup>−1</sup> corresponds to 7.1 mg P<sub>2</sub>O<sub>5</sub> per 100 g.</p>
+<p><em>Presence.</em> A binomial mixed model (lme4, Laplace approximation) with log<sub>2</sub> P-AL as fixed effect and the area as random intercept. The P-AL at which the population-level probability equals p was computed as (logit p − intercept) / slope; 95 % intervals are the 2.5 and 97.5 percentiles of 300 parametric bootstrap replicates. The flat-then-decline variant replaced the linear term by a hinge, max(0, log<sub>2</sub> P-AL − b), with b found by a grid search over 61 values between the 5th and 95th percentile of log<sub>2</sub> P-AL.</p>
+<p><em>Number of species.</em> A Poisson mixed model with a linear term and a hinge term; for each candidate breakpoint the model was refitted and the breakpoint with the lowest deviance kept. The profile-likelihood interval contains all candidate breakpoints with a deviance within 3.84 of the minimum. The AIC of the breakpoint model was penalised by two for the estimated breakpoint.</p>
+<p><em>Cover.</em> Linear quantile regression (quantreg) at τ = 0.9 of cover on log<sub>2</sub> P-AL. Because many ditches have zero cover, the median is uninformative and the upper quantile describes the cover that is attainable at a given P-AL. The P-AL at which the fitted 90th percentile reaches zero cover was computed as −intercept / slope; 95 % intervals are from 500 bootstrap samples drawn with replacement within areas.</p>
+<p><a href="#tbl-a11-classes" class="quarto-xref">Table&nbsp;8</a> summarises the observations by P-AL class relative to the species-count breakpoint of 7.7 mmol kg<sup>−1</sup>. All vegetation numbers are from a single visit per ditch in the growing season and do not separate the effects of P-AL from those of water depth, transparency and maintenance; water depth did not change the logistic estimate.</p>
+<div class="cell">
+<div id="tbl-a11-classes" class="cell quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-a11-classes-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;8: Submerged vegetation by class of sludge P-AL relative to the breakpoint of 7.7 mmol P per kg (54 mg P2O5 per 100 g): number of ditches, share with submerged vegetation, median number of species and median and 75th-percentile cover.
+</figcaption>
+<div aria-describedby="tbl-a11-classes-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output-display">
+<table class="cell caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 21%">
+<col style="width: 3%">
+<col style="width: 14%">
+<col style="width: 20%">
+<col style="width: 21%">
+<col style="width: 18%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">P-AL class</th>
+<th style="text-align: right;">n</th>
+<th style="text-align: right;">Present (%)</th>
+<th style="text-align: right;">Species (median)</th>
+<th style="text-align: right;">Cover (median, %)</th>
+<th style="text-align: right;">Cover (Q75, %)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">&lt; 0.5 x threshold</td>
+<td style="text-align: right;">56</td>
+<td style="text-align: right;">96</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">30</td>
+<td style="text-align: right;">52.5</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">0.5-1 x threshold</td>
+<td style="text-align: right;">75</td>
+<td style="text-align: right;">59</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">1.0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">1-2 x threshold</td>
+<td style="text-align: right;">78</td>
+<td style="text-align: right;">38</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0.0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">&gt; 2 x threshold</td>
+<td style="text-align: right;">17</td>
+<td style="text-align: right;">18</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0.0</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</figure>
+</div>
+</div>
+</section>
+<section id="references" class="level1" data-number="8">
+
+<!-- TODO: references for the Dutch peat-meadow context (subsidence, ditch density)
+and for the P-AL method. -->
+
+</section>
+
+<div id="quarto-appendix" class="default"><section class="quarto-appendix-contents" role="doc-bibliography" id="quarto-bibliography"><h2 class="anchored quarto-appendix-heading">8 References</h2><div id="refs" class="references csl-bib-body hanging-indent" role="list">
+<div id="ref-aitchison1986" class="csl-entry" role="listitem">
+Aitchison, J. 1986. <em>The Statistical Analysis of Compositional Data</em>. Chapman; Hall.
+</div>
+<div id="ref-bates2015" class="csl-entry" role="listitem">
+Bates, D., M. Mächler, B. Bolker, and S. Walker. 2015. <span>“Fitting Linear Mixed-Effects Models Using <span class="nocase">lme4</span>.”</span> <em>Journal of Statistical Software</em> 67 (1): 1–48. <a href="https://doi.org/10.18637/jss.v067.i01">https://doi.org/10.18637/jss.v067.i01</a>.
+</div>
+<div id="ref-bland1986" class="csl-entry" role="listitem">
+Bland, J. M., and D. G. Altman. 1986. <span>“Statistical Methods for Assessing Agreement Between Two Methods of Clinical Measurement.”</span> <em>The Lancet</em> 327 (8476): 307–10.
+</div>
+<div id="ref-cade2003" class="csl-entry" role="listitem">
+Cade, B. S., and B. R. Noon. 2003. <span>“A Gentle Introduction to Quantile Regression for Ecologists.”</span> <em>Frontiers in Ecology and the Environment</em> 1 (8): 412–20.
+</div>
+<div id="ref-collins1997" class="csl-entry" role="listitem">
+Collins, A. L., D. E. Walling, and G. J. L. Leeks. 1997. <span>“Source Type Ascription for Fluvial Suspended Sediment Based on a Quantitative Composite Fingerprinting Technique.”</span> <em>Catena</em> 29: 1–27.
+</div>
+<div id="ref-geurts2008" class="csl-entry" role="listitem">
+Geurts, J. J. M., A. J. P. Smolders, J. T. A. Verhoeven, J. G. M. Roelofs, and L. P. M. Lamers. 2008. <span>“Sediment <span>Fe</span>:<span>PO</span><span class="math inline">\(_4\)</span> Ratio as a Diagnostic and Prognostic Tool for the Restoration of Macrophyte Biodiversity in Fen Waters.”</span> <em>Freshwater Biology</em> 53: 2101–16. <a href="https://doi.org/10.1111/j.1365-2427.2008.02038.x">https://doi.org/10.1111/j.1365-2427.2008.02038.x</a>.
+</div>
+<div id="ref-holm1979" class="csl-entry" role="listitem">
+Holm, S. 1979. <span>“A Simple Sequentially Rejective Multiple Test Procedure.”</span> <em>Scandinavian Journal of Statistics</em> 6 (2): 65–70.
+</div>
+<div id="ref-koenker1978" class="csl-entry" role="listitem">
+Koenker, R., and G. Bassett. 1978. <span>“Regression Quantiles.”</span> <em>Econometrica</em> 46 (1): 33–50.
+</div>
+<div id="ref-kuznetsova2017" class="csl-entry" role="listitem">
+Kuznetsova, A., P. B. Brockhoff, and R. H. B. Christensen. 2017. <span>“<span class="nocase">lmerTest</span> Package: Tests in Linear Mixed Effects Models.”</span> <em>Journal of Statistical Software</em> 82 (13): 1–26. <a href="https://doi.org/10.18637/jss.v082.i13">https://doi.org/10.18637/jss.v082.i13</a>.
+</div>
+<div id="ref-lamers1998" class="csl-entry" role="listitem">
+Lamers, L. P. M., H. B. M. Tomassen, and J. G. M. Roelofs. 1998. <span>“Sulfate-Induced Eutrophication and Phytotoxicity in Freshwater Wetlands.”</span> <em>Environmental Science &amp; Technology</em> 32: 199–205. <a href="https://doi.org/10.1021/es970362f">https://doi.org/10.1021/es970362f</a>.
+</div>
+<div id="ref-lawson1974" class="csl-entry" role="listitem">
+Lawson, C. L., and R. J. Hanson. 1974. <em>Solving Least Squares Problems</em>. Prentice-Hall.
+</div>
+<div id="ref-ludecke2021" class="csl-entry" role="listitem">
+Lüdecke, D., M. S. Ben-Shachar, I. Patil, P. Waggoner, and D. Makowski. 2021. <span>“Performance: An <span>R</span> Package for Assessment, Comparison and Testing of Statistical Models.”</span> <em>Journal of Open Source Software</em> 6 (60): 3139. <a href="https://doi.org/10.21105/joss.03139">https://doi.org/10.21105/joss.03139</a>.
+</div>
+<div id="ref-mundlak1978" class="csl-entry" role="listitem">
+Mundlak, Y. 1978. <span>“On the Pooling of Time Series and Cross Section Data.”</span> <em>Econometrica</em> 46 (1): 69–85.
+</div>
+<div id="ref-nakagawa2013" class="csl-entry" role="listitem">
+Nakagawa, S., and H. Schielzeth. 2013. <span>“A General and Simple Method for Obtaining <span>R</span><span class="math inline">\(^2\)</span> from Generalized Linear Mixed-Effects Models.”</span> <em>Methods in Ecology and Evolution</em> 4: 133–42. <a href="https://doi.org/10.1111/j.2041-210x.2012.00261.x">https://doi.org/10.1111/j.2041-210x.2012.00261.x</a>.
+</div>
+<div id="ref-rcore2025" class="csl-entry" role="listitem">
+R Core Team. 2025. <em>R: A Language and Environment for Statistical Computing</em>. R Foundation for Statistical Computing. <a href="https://www.R-project.org/">https://www.R-project.org/</a>.
+</div>
+<div id="ref-reimann2005" class="csl-entry" role="listitem">
+Reimann, C., and P. de Caritat. 2005. <span>“Distinguishing Between Natural and Anthropogenic Sources for Elements in the Environment: Regional Geochemical Surveys Versus Enrichment Factors.”</span> <em>Science of the Total Environment</em> 337: 91–107. <a href="https://doi.org/10.1016/j.scitotenv.2004.06.011">https://doi.org/10.1016/j.scitotenv.2004.06.011</a>.
+</div>
+<div id="ref-roelofs1991" class="csl-entry" role="listitem">
+Roelofs, J. G. M. 1991. <span>“Inlet of Alkaline River Water into Peaty Lowlands: Effects on Water Quality and <span class="nocase">Stratiotes aloides</span> <span>L.</span> Stands.”</span> <em>Aquatic Botany</em> 39: 267–93.
+</div>
+<div id="ref-smolders2006" class="csl-entry" role="listitem">
+Smolders, A. J. P., L. P. M. Lamers, E. C. H. E. T. Lucassen, G. Van der Velde, and J. G. M. Roelofs. 2006. <span>“Internal Eutrophication: How It Works and What to Do about It – a Review.”</span> <em>Chemistry and Ecology</em> 22 (2): 93–111. <a href="https://doi.org/10.1080/02757540600579730">https://doi.org/10.1080/02757540600579730</a>.
+</div>
+<div id="ref-toms2003" class="csl-entry" role="listitem">
+Toms, J. D., and M. L. Lesperance. 2003. <span>“Piecewise Regression: A Tool for Identifying Ecological Thresholds.”</span> <em>Ecology</em> 84 (8): 2034–41.
+</div>
+</div></section></div></main>
+<!-- /main column -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

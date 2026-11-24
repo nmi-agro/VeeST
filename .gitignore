@@ -12,3 +12,6 @@ rosm.cache/
 /.quarto/
 **/*.quarto_ipynb
 Rplots.pdf
+
+# Word-lockbestanden
+~$*

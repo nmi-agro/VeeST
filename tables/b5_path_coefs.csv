@@ -1,0 +1,14 @@
+Response;Predictor;Estimate;Std.Error;DF;Crit.Value;P.Value;Std.Estimate;X
+log_bc_bank;CN;0,1527;0,0956;137;1,597;0,1126;0,1527;""
+log_bc_bank;Ca_exch;-0,1394;0,1013;137;-1,3761;0,171;-0,1394;""
+log_bc_bank;TOC_gkg;0,0367;0,0857;137;0,4287;0,6688;0,0367;""
+log_bc_bank;log_peat;-0,0674;0,1062;137;-0,6352;0,5264;-0,0674;""
+log_undercut;log_bc_bank;-0,3708;0,0635;138;-5,8399;0;-0,3708;***
+log_undercut;slope_above;-0,1693;0,0629;138;-2,6934;0,008;-0,1693;**
+log_undercut;water_depth;-0,1214;0,0737;138;-1,6471;0,1018;-0,1214;""
+log_sludge;log_undercut;0,168;0,0677;135;2,4826;0,0143;0,168;*
+log_sludge;log_bc_bank;-0,0334;0,0625;135;-0,5341;0,5942;-0,0334;""
+log_sludge;water_depth;-0,337;0,066;135;-5,1076;0;-0,337;***
+log_sludge;Ca_exch;0,0989;0,0805;135;1,2294;0,2211;0,0989;""
+log_sludge;TOC_gkg;0,1269;0,0652;135;1,9458;0,0538;0,1269;""
+log_sludge;log_peat;0,2735;0,081;135;3,3745;0,001;0,2735;***
