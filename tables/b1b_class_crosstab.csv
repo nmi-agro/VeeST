@@ -1,0 +1,19 @@
+layer;other;peat;clayey;sandy
+sub;peat thickness: 120-300 cm;40;15;18
+sub;peat thickness: < 120 cm;17;5;18
+sub;peat thickness: >= 300 cm;71;32;8
+sub;region: east;29;6;17
+sub;region: west;99;46;27
+sub;trophic: NA;3;0;2
+sub;trophic: intermediate;38;19;14
+sub;trophic: poor;47;12;17
+sub;trophic: rich;40;21;11
+top;peat thickness: 120-300 cm;11;28;34
+top;peat thickness: < 120 cm;2;11;27
+top;peat thickness: >= 300 cm;21;68;22
+top;region: east;1;18;33
+top;region: west;33;89;50
+top;trophic: NA;0;3;2
+top;trophic: intermediate;15;31;25
+top;trophic: poor;12;25;39
+top;trophic: rich;7;48;17

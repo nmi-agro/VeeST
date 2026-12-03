@@ -177,7 +177,7 @@ p_ekr_pal_regio <- ggplot(ekr_pal, aes(x = pal, y = ekr)) +
     y = "EKR-score watervegetatie"
   ) +
   guides(fill = guide_legend(override.aes = list(size = 3.5, alpha = 1))) +
-  NMI.Themes::theme_NMI(base_size = 12) +
+  NMI.Themes::theme_NMI(base_size = 12) + hulplijnen_nmi(as = "xy") +
   theme(legend.position = "bottom")
 
 bewaar_figuur(p_ekr_pal_regio, file.path(uit_dir, "ekr_pal_regio.png"), width = 18, height = 13)

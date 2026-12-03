@@ -6,7 +6,6 @@
 # - fe_p_s_oever_slib.png: Fe/S totaal (XRF), Fe/P poriewater slib en CaCl2
 #   (slib en oever), P-AL.
 # - fe_p_s_totaal.png: Fe, P en S totaal (XRF).
-# - poriewater_fe_p_s.png: opgelost Fe, P, S en Fe/P, Fe/S in het poriewater
 #   van het slib.
 #
 # Opzet figuren met lagen (slib, oever 0-25, oever 25-50 cm):
@@ -190,38 +189,6 @@ figuur_lagen <- function(params, bestand, extra = '', hoogte_rij = 6.7, zoom = F
   invisible(rbind(tt$gepaard, tt$regio, fill = TRUE)[, figuur := bestand])
 }
 
-#' Figuur poriewater slib: één paneel per parameter, west tegen noordoost
-figuur_poriewater <- function(params, bestand, ncol = 3) {
-  long <- maak_long(params)
-  tt <- toets_lagen(long)$regio
-  paneel <- function(nm) {
-    s <- params[[nm]]
-    dd <- long[par == nm]
-    log_as <- all(dd$waarde > 0) && max(dd$waarde) / min(dd$waarde) > 30
-    t1 <- tt[par == nm]
-    lab <- data.frame(x = 1.5, y = if (log_as) max(dd$waarde) * 1.6 else max(dd$waarde) + 0.06 * diff(range(dd$waarde)),
-                      sig = t1$sig)
-    dd[, kop := s$label]
-    g <- ref_lagen(ggplot(dd, aes(x = regio, y = waarde, fill = regio)), s$ref) +
-      geom_boxplot(outlier.size = 0.6, outlier.alpha = 0.4, width = 0.6) +
-      geom_text(data = lab, aes(x = x, y = y, label = sig), inherit.aes = FALSE, size = 2.8) +
-      facet_wrap(~ kop) +
-      scale_fill_manual(values = kleuren_regio, guide = 'none') +
-      scale_x_discrete(labels = sub(' \\(', '\n(', strip_lab)) + labs(x = NULL, y = NULL)
-    y_schaal(g, dd$waarde, s$ref) + theme(strip.text = element_text(face = 'bold', size = 8), axis.text.x = element_text(size = 7))
-  }
-  p <- wrap_plots(lapply(names(params), paneel), ncol = ncol) +
-    plot_annotation(
-      caption = paste0(
-        'Poriewater van het slib, per sloot de meting uit de analyseselectie. Wilcoxon west tegen noordoost, Holm-gecorrigeerd:',
-        '\n*** p < 0,001, ** p < 0,01, * p < 0,05, n.s. niet significant. S = totaal opgelost S (ICP), grotendeels sulfaat; sulfide niet apart gemeten.',
-        caption_ref(params)),
-      theme = theme(plot.caption = element_text(hjust = 0, size = 7.5)))
-  controleer_aantallen(abio, 'scripts/fig_fe_p_s_oever_slib.R', bestand)
-  bewaar_figuur(p, paste0(out_dir, bestand), width = 16, height = 2 + 6 * ceiling(length(params) / ncol))
-  invisible(tt[, figuur := bestand])
-}
-
 # Figuren ----------------------------------------------------------------------
 toetsen <- rbind(
   figuur_lagen(list(
@@ -240,18 +207,7 @@ toetsen <- rbind(
     P_XRF  = list(stam = 'P2O5_xrf_g/kg', lagen = drie, label = 'P totaal, XRF (g/kg)'),
     S_XRF  = list(stam = 'SO3_xrf_g/kg', lagen = drie, label = 'S totaal, XRF (g/kg)')),
     'fe_p_s_totaal.png'),
-  figuur_poriewater(list(
-    Fe_PW  = list(stam = 'Fe_µmol/l', lagen = 'PW', label = 'Fe opgelost (µmol/l)'),
-    P_PW   = list(stam = 'P_µmol/l', lagen = 'PW', label = 'P opgelost (µmol/l)'),
-    S_PW   = list(stam = 'S_µmol/l', lagen = 'PW', label = 'S opgelost (µmol/l)'),
-    feP_PW = list(stam = 'feP', lagen = 'PW', label = 'Fe/P (mol/mol)', ref = c(1, 3)),
-    feS_PW = list(stam = 'feS', lagen = 'PW', label = 'Fe/S (mol/mol)', ref = 1)),
-    'poriewater_fe_p_s.png'),
-  figuur_lagen(setNames(lapply(names(mineraal), function(el) {
-    e <- if (el == 'Ga') 'mg/kg' else 'g/kg'
-    list(stam = mineraal[[el]], lagen = drie, label = paste0(el, ' totaal (', e, ')'))
-  }), names(mineraal)), 'minerale_delen_droge_stof.png', hoogte_rij = 4.8, zoom = TRUE,
-  extra = '\nPer kg droge stof (zoals gemeten, XRF; totaal van het element). y-as ingezoomd op 1–99% van de waarden.'),
+  # poriewater_fe_p_s.png en minerale_delen_droge_stof.png vervallen (niet in het eindrapport, 3 dec 2026)
   figuur_lagen(setNames(lapply(names(mineraal), function(el) {
     e <- if (el == 'Ga') 'mg/kg min.' else 'g/kg min.'
     list(stam = paste0(el, '_min'), lagen = drie, label = paste0(el, ' (', e, ')'))

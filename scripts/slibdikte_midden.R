@@ -21,18 +21,14 @@
 # De coefficienten staan vast in voorspel_slib_midden() in functions_veest.R;
 # dit script controleert dat ze nog kloppen met de data.
 #
-# Output (lokaal, output/): slibdikte_midden_coef.csv, slibdikte_midden_cv.csv,
-# figuur slibdikte_midden.png (via bewaar_figuur, ook in output/figuren_v2).
+# Output (lokaal, output/): slibdikte_midden_coef.csv, slibdikte_midden_cv.csv.
 
 library(data.table)
-library(ggplot2)
-library(patchwork)
 library(NMI.Themes)
 source('scripts/functions/functions_veest.R', encoding = 'UTF-8')  # bepaal_regio, kleuren_regio, bewaar_figuur, voorspel_slib_midden
 
 workspace <- paste0(Sys.getenv('NMI-SITE'), '/O 1900 - O 2000/1922.N.23 VeeST vwsloot vd toekomst/05. Data/')
 rds_dir <- paste0(workspace, 'output/rapport/')
-theme_set(theme_NMI())
 nl <- function(x, d = 2) formatC(x, format = 'f', digits = d, decimal.mark = ',')
 
 # 1. Data ---------------------------------------------------------------------
@@ -134,35 +130,4 @@ cat('Profielen met slib50 < 0,05 m: slibdikte midden per regio\n')
 print(d[slib50 < 0.05, .(n = .N, mediaan = median(slib_mid), aandeel_0 = mean(slib_mid < 0.02)), by = regio])
 cat(sprintf('Residuele standaardafwijking %s m; 90%%-voorspelinterval ongeveer +/- %s m\n', nl(s_res), nl(qnorm(.95) * s_res)))
 
-# 4. Figuur ---------------------------------------------------------------------
-d[, pred_cv := cv_pred(slib_mid ~ slib50 + log(watbte) + regio, d$Gebiedsnaam)]
-lijnen <- CJ(slib50 = seq(0, 1, 0.02), watbte = c(2, 4, 8), regio = factor(levels(d$regio), levels(d$regio)))
-lijnen[, slib_mid := voorspel_slib_midden(slib50, watbte, regio, waarschuw = FALSE)]
-lijnen[, breedte := factor(paste(watbte, 'm'), levels = paste(c(2, 4, 8), 'm'))]
-n_lab <- label_regio_n(d$regio, d$sloot, eenheid = 'sloten')
-
-pA <- ggplot(d, aes(slib50, slib_mid)) +
-  geom_abline(slope = 1, intercept = 0, colour = palette_nmi()[['nmi_dgrey']], linetype = 'dotted') +
-  geom_point(aes(colour = regio), alpha = 0.5, size = 1.4) +
-  geom_line(data = lijnen, aes(linetype = breedte), colour = palette_nmi()[['nmi_dgreen']], linewidth = 0.7) +
-  facet_wrap(~ regio) +
-  scale_colour_manual(values = kleuren_regio, guide = 'none') +
-  scale_linetype_manual(values = c('dotted', 'dashed', 'solid'), name = 'Waterbreedte') +
-  scale_x_continuous(labels = nl) + scale_y_continuous(labels = nl) +
-  labs(x = 'Slibdikte op 50 cm van de waterlijn (m)', y = 'Slibdikte midden sloot (m)')
-pB <- ggplot(d, aes(pred_cv, slib_mid, colour = regio)) +
-  geom_abline(slope = 1, intercept = 0, colour = palette_nmi()[['nmi_dgrey']]) +
-  geom_point(alpha = 0.5, size = 1.4) +
-  scale_colour_manual(values = kleuren_regio, name = NULL, labels = n_lab) +
-  scale_x_continuous(labels = nl) + scale_y_continuous(labels = nl) +
-  coord_cartesian(xlim = range(c(d$pred_cv, d$slib_mid)), ylim = range(c(d$pred_cv, d$slib_mid))) +
-  labs(x = 'Voorspeld (m; model zonder het eigen gebied)', y = 'Gemeten slibdikte midden (m)')
-cv_k <- cv[model == 'slib50 + ln(breedte) + regio']
-gg <- pA / pB + plot_layout(heights = c(1, 1)) +
-  plot_annotation(theme = theme(plot.caption = element_text(hjust = 0)), caption = sprintf(paste0(
-    '%d dwarsprofielen (2024-2026) van %d sloten in %d gebieden.\n',
-    'Lijnen: slib midden = %s + %s x slib50 + %s x ln(waterbreedte) %s (Noordoost).\n',
-    'Validatie per gebied: RMSE %s m, gemiddelde afwijking %s m; R2 per sloot gevalideerd %s.'),
-    nrow(d), uniqueN(d$sloot), uniqueN(d$Gebiedsnaam), nl(coef(m)[1]), nl(coef(m)[2]), nl(coef(m)[3]), nl(coef(m)[4]),
-    nl(cv_k$rmse_cv_gebied), nl(cv_k$mae_cv_gebied), nl(cv_k$r2_cv_sloot)))
-bewaar_figuur(gg, 'output/slibdikte_midden.png', width = 17, height = 20)
+# Figuur slibdikte_midden.png vervallen (niet in het eindrapport, 3 dec 2026).

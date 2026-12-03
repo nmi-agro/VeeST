@@ -73,6 +73,6 @@ p_oever <- ggplot(zone_dt, aes(y = regio, x = cm, fill = zone)) +
   guides(fill = guide_legend(nrow = 1)) +
   labs(x = 'Breedte (cm)', y = NULL,
        caption = 'Gemiddelde breedte per zone; foutbalk = gemiddelde ± SD van de som per sloot. WP1-analyseselectie.') +
-  theme_NMI(base_size = 11) +
+  theme_NMI(base_size = 11) + hulplijnen_nmi(as = 'x') +
   theme(legend.position = 'bottom')
 bewaar_figuur(p_oever, 'output/AlleGebieden/Eindrapportage/oeverbreedte_regio.png', width = 18, height = 8)

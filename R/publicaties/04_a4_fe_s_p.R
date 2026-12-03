@@ -6,14 +6,24 @@
 #     is een deel van de S organisch, dus dit is een ondergrens voor vrij Fe);
 #   * vergelijking destructie met XRF (Bland-Altman op log10-schaal) voor Fe, P
 #     en S;
-#   * poriewater-P tegen Fe/P in de vaste fase en in het poriewater (nalevering).
+#   * poriewater-P tegen Fe/P in de vaste fase en in het poriewater (nalevering);
+#   * poriewater-Fe (opgelost Fe2+) per regio en tegen de zwavel in het slib
+#     (destructie en XRF), het poriewater-S, de redoxpotentiaal en Cl; Spearman
+#     over alle sloten en binnen gebieden; ICC gebied; Fe en Fe/P in het
+#     poriewater per klasse van poriewater-S. Dit onderbouwt het oost-west-
+#     verschil: in het ijzerrijke, zwavelarme oosten blijft Fe2+ in oplossing
+#     en bindt het P (Fe/P poriewater > 1); in het zwavelrijke westen wordt het
+#     Fe als sulfide vastgelegd (Smolders & Roelofs 1993; Smolders et al. 2006).
 #
 # Uitvoer: figures/a4_fe_s_p_ratios.png, figures/a4_bland_altman.png,
-#   figures/a4_porewater_p.png, tables/a4_fe_s_p_summary.csv,
-#   tables/a4_bland_altman.csv, tables/a4_free_fe.csv, tables/a4_correlations.csv,
+#   figures/a4_porewater_p.png, figures/a4_porewater_fe.png,
+#   tables/a4_fe_s_p_summary.csv, tables/a4_bland_altman.csv,
+#   tables/a4_free_fe.csv, tables/a4_correlations.csv,
+#   tables/a4_porewater_fe.csv, tables/a4_porewater_fe_correlations.csv,
 #   (SharePoint) publicaties/a4_fe_s_p_site.rds
 
 source('R/publicaties/00_setup.R', encoding = 'UTF-8')
+suppressPackageStartupMessages({ library(lme4); library(patchwork) })
 tb <- laad_pub_data()
 
 sed <- campagne(tb$dt_sed, tb)
@@ -73,7 +83,57 @@ cors <- d[, .(
   n = .N
 ), by = region]
 
+# Poriewater-Fe en zwavel (oost-west) -----------------------------------------
+phys <- campagne(tb$dt_phys, tb)[, .(site_id, redox_ph7)]
+d <- merge(d, phys, by = 'site_id', all.x = TRUE)
+d[, pw_S_class := cut(pw_S, c(-Inf, 100, 500, Inf), labels = c('S < 100', 'S 100-500', 'S > 500'))]
+
+#' Samenvatting van het poriewater-Fe voor een groep sloten
+#'
+#' @param x Subset van `d`.
+#' @return data.table met n, mediaan en IQR van Fe (umol/l), aandeel > 100
+#'   umol/l, mediaan Fe/S en Fe/P in het poriewater, aandeel Fe/P > 1 en
+#'   mediaan poriewater-P.
+pwfe_vat <- function(x) {
+  x[is.finite(pw_Fe), .(n = .N, median_pw_Fe = median(pw_Fe), q25 = quantile(pw_Fe, .25), q75 = quantile(pw_Fe, .75),
+                        share_pw_Fe_gt100 = mean(pw_Fe > 100), median_Fe_S_pw = median(Fe_S_pw, na.rm = TRUE),
+                        median_Fe_P_pw = median(Fe_P_pw, na.rm = TRUE), share_Fe_P_pw_gt1 = mean(Fe_P_pw > 1, na.rm = TRUE),
+                        median_pw_P = median(pw_P, na.rm = TRUE))]
+}
+pw_fe <- rbindlist(list(
+  pwfe_vat(d)[, `:=`(region = 'all', pw_S_class = 'all')],
+  d[, pwfe_vat(.SD), by = region][, pw_S_class := 'all'],
+  d[!is.na(pw_S_class), pwfe_vat(.SD), by = .(region, pw_S_class)]
+), use.names = TRUE, fill = TRUE)
+pw_fe[, p_west_vs_east := wilcox.test(pw_Fe ~ region, d[is.finite(pw_Fe)], exact = FALSE)$p.value]
+m_icc <- lme4::lmer(log1p(pw_Fe) ~ 1 + (1 | area), d[is.finite(pw_Fe)])
+v_icc <- as.data.frame(lme4::VarCorr(m_icc))$vcov
+pw_fe[, icc_area := v_icc[1] / sum(v_icc)]
+
+#' Spearman-correlatie van log(1 + poriewater-Fe) met een variabele, over alle
+#' sloten en binnen gebieden (per gebied gecentreerd)
+#'
+#' @param k Kolomnaam in `d`.
+#' @param log_y Logaritme (log1p) van de variabele nemen voor het centreren.
+#' @return data.table met n, rho, p, rho_within en p_within.
+spearman_pwfe <- function(k, log_y = TRUE) {
+  z <- d[, .(area, x = log1p(pw_Fe), y = get(k))][is.finite(x) & is.finite(y)]
+  if (log_y) z[, y := log1p(y)]
+  t1 <- suppressWarnings(cor.test(z$x, z$y, method = 'spearman'))
+  z[, `:=`(xc = x - mean(x), yc = y - mean(y)), by = area]
+  t2 <- suppressWarnings(cor.test(z$xc, z$yc, method = 'spearman'))
+  data.table(variable = k, n = nrow(z), rho = unname(t1$estimate), p = t1$p.value,
+             rho_within = unname(t2$estimate), p_within = t2$p.value)
+}
+pw_fe_cor <- rbindlist(list(
+  spearman_pwfe('dest_S'), spearman_pwfe('xrf_S'), spearman_pwfe('pw_S'), spearman_pwfe('dest_Fe'),
+  spearman_pwfe('xrf_Fe'), spearman_pwfe('redox_ph7', log_y = FALSE), spearman_pwfe('pw_Cl'), spearman_pwfe('pw_P')
+))
+pw_fe_cor[, `:=`(p_holm = p.adjust(p, 'holm'), p_within_holm = p.adjust(p_within, 'holm'))]
+
 fwrite(merge(ratio_summary, ratio_test, by = 'variable', all.x = TRUE), 'tables/a4_fe_s_p_summary.csv', sep = ';', dec = ',')
+fwrite(pw_fe, 'tables/a4_porewater_fe.csv', sep = ';', dec = ',')
+fwrite(pw_fe_cor, 'tables/a4_porewater_fe_correlations.csv', sep = ';', dec = ',')
 fwrite(ba, 'tables/a4_bland_altman.csv', sep = ';', dec = ',')
 fwrite(free_fe, 'tables/a4_free_fe.csv', sep = ';', dec = ',')
 fwrite(cors, 'tables/a4_correlations.csv', sep = ';', dec = ',')
@@ -122,6 +182,27 @@ p_a4c <- ggplot(d[is.finite(Fe_P_pw) & pw_P > 0], aes(x = Fe_P_pw, y = pw_P, col
   labs(x = 'Fe/P in pore water (mol/mol)', y = 'Pore-water P (umol/l)')
 ggsave_nmi('figures/a4_porewater_p.png', plot = p_a4c, width = 16, height = 10, units = 'cm', dpi = 300)
 
+dfe <- d[is.finite(pw_Fe) & is.finite(dest_S) & dest_S > 0]
+p_a4d_a <- ggplot(dfe, aes(x = dest_S * 1000, y = pmax(pw_Fe, 1), colour = region)) +
+  geom_point(size = 1.2, alpha = 0.6) +
+  scale_colour_manual(values = kleuren_regio, name = 'Region', labels = c(west = 'West', east = 'East')) +
+  scale_x_log10() + scale_y_log10() +
+  labs(x = 'S in sludge (mmol/kg, digestion)', y = 'Pore-water Fe (umol/l)', tag = 'A') +
+  grid_lines_nmi(TRUE, 'xy')
+p_a4d_b <- ggplot(dfe[is.finite(Fe_P_pw) & Fe_P_pw > 0], aes(x = dest_S * 1000, y = Fe_P_pw, colour = region)) +
+  geom_hline(yintercept = 1, colour = palette_nmi()[['nmi_dgrey']], linetype = 'dashed') +
+  geom_point(size = 1.2, alpha = 0.6) +
+  scale_colour_manual(values = kleuren_regio, name = 'Region', labels = c(west = 'West', east = 'East')) +
+  scale_x_log10() + scale_y_log10(labels = scales::label_number(drop0trailing = TRUE)) +
+  labs(x = 'S in sludge (mmol/kg, digestion)', y = 'Fe/P in pore water (mol/mol)', tag = 'B') +
+  grid_lines_nmi(TRUE, 'xy')
+p_a4d <- (p_a4d_a + p_a4d_b + plot_layout(guides = 'collect')) & theme(legend.position = 'bottom')
+ggsave_nmi('figures/a4_porewater_fe.png', plot = p_a4d, width = 16, height = 9, units = 'cm', dpi = 300)
+
 message('A4: n sloten = ', nrow(d))
+print(pw_fe[, .(region, pw_S_class, n, median_pw_Fe = round(median_pw_Fe), q25 = round(q25), q75 = round(q75),
+                share_gt100 = round(share_pw_Fe_gt100, 2), Fe_P_pw = round(median_Fe_P_pw, 2), share_FeP_gt1 = round(share_Fe_P_pw_gt1, 2),
+                pw_P = round(median_pw_P), p_region = signif(p_west_vs_east, 2), icc = round(icc_area, 2))])
+print(pw_fe_cor[, .(variable, n, rho = round(rho, 2), p_holm = signif(p_holm, 2), rho_within = round(rho_within, 2), p_within_holm = signif(p_within_holm, 2))])
 print(ratio_summary[, .(variable, region, n, median = signif(median, 3), q25 = signif(q25, 3), q75 = signif(q75, 3))])
 print(ratio_test); print(ba); print(free_fe); print(cors)

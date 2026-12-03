@@ -68,3 +68,26 @@ med_iqr <- function(x, digits = 2) {
   q <- quantile(x, c(0.25, 0.5, 0.75), na.rm = TRUE)
   sprintf(paste0('%.', digits, 'f (%.', digits, 'f-%.', digits, 'f)'), q[2], q[1], q[3])
 }
+
+#' Lichte hulplijnen bovenop theme_NMI()
+#'
+#' Zelfde als `hulplijnen_nmi()` in scripts/functions/functions_veest.R: de
+#' huisstijl heeft geen rasterlijnen, maar in figuren waarin waarden of
+#' grenswaarden afgelezen moeten worden willen we ze wel (bewuste afwijking).
+#'
+#' @param log_axis TRUE voor een log-as: dan ook lichte tussenlijnen.
+#' @param axis Waarde-as: 'y' (staande boxplots), 'x' (liggend) of 'xy'
+#'   (spreidingsdiagram).
+#' @return Een `ggplot2::theme()`-object, toe te voegen na `theme_NMI()`.
+grid_lines_nmi <- function(log_axis = FALSE, axis = c('y', 'x', 'xy')) {
+  axis <- match.arg(axis)
+  major <- ggplot2::element_line(colour = 'grey85', linewidth = 0.3)
+  minor <- if (log_axis) ggplot2::element_line(colour = 'grey93', linewidth = 0.2) else ggplot2::element_blank()
+  none <- ggplot2::element_blank()
+  ggplot2::theme(
+    panel.grid.major.y = if (grepl('y', axis)) major else none,
+    panel.grid.minor.y = if (grepl('y', axis)) minor else none,
+    panel.grid.major.x = if (grepl('x', axis)) major else none,
+    panel.grid.minor.x = if (grepl('x', axis)) minor else none
+  )
+}

@@ -603,6 +603,23 @@ saveRDS(p_redox_slib_water, paste0(rds_dir, "p_redox_slib_water.rds"))
 # mediaan) en gesplitst naar regio (westelijk veenweidegebied vs. noordoosten,
 # regio_lookup in functions_veest.R).
 
+#' Scheidingslijnen tussen gebieden in een liggende boxplot
+#'
+#' Lichtgrijze horizontale lijnen halverwege twee gebieden, zodat de rijen
+#' (en bij oever + slib de box-paren) per gebied te onderscheiden zijn.
+#'
+#' @param d data.table met factor `Gebiedsnaam` (en `regio` als `per_facet`).
+#' @param per_facet TRUE = lijnen per regiopaneel (facet_grid met free_y).
+#' @return data.table met kolom `y` (en `regio` als `per_facet`).
+scheiding_gebieden <- function(d, per_facet = FALSE) {
+  if (per_facet) {
+    s <- d[, .(n = uniqueN(Gebiedsnaam)), by = regio]
+    s[n > 1, .(y = seq_len(n - 1) + 0.5), by = regio]
+  } else {
+    data.table(y = seq_len(max(uniqueN(d$Gebiedsnaam) - 1, 0)) + 0.5)
+  }
+}
+
 #' Boxplot van een variabele per gebied, optioneel gesplitst naar regio
 #'
 #' @param dt data.table met kolommen Gebiedsnaam, regio en `var`.
@@ -672,6 +689,8 @@ plot_box_gebied <- function(dt, var, x_lab, titel, regio_split = FALSE,
         guide_legend(override.aes = list(alpha = 0.15), order = 1,
                      ncol = if (onder) 2 else 1, title.position = "top")
     ) +
+    geom_hline(data = scheiding_gebieden(d, per_facet = regio_split), aes(yintercept = y),
+               colour = "grey75", linewidth = 0.35) +
     geom_boxplot(data = d, aes(y = Gebiedsnaam, x = waarde, fill = box_fill),
                  outlier.shape = NA, width = 0.6, alpha = 0.8, colour = "grey20")
 
@@ -699,7 +718,7 @@ plot_box_gebied <- function(dt, var, x_lab, titel, regio_split = FALSE,
   }
 
   p +
-    NMI.Themes::theme_NMI(base_size = 15) +
+    NMI.Themes::theme_NMI(base_size = 15) + hulplijnen_nmi(log_as = log_x, as = "x") +
     theme(
       # strip: NMI-opmaak (donkergroen, witte tekst)
       strip.text.y = element_text(size = 11, face = "bold", angle = -90, lineheight = 0.9),
@@ -765,7 +784,8 @@ pal_lijnen <- data.frame(
 pal_args <- list(
   dt = abio_sel, var = "P-AL mg p2o5/100g_SB",
   x_lab = expression("P-AL slib (mg P"[2]*"O"[5]*" per 100 g)"), titel = "P-AL in slib per gebied",
-  lijnen = pal_lijnen, x_breaks = seq(0, 200, 25)
+  # stappen van 50: bij 25 lopen de labels in het regiopaneel in elkaar over
+  lijnen = pal_lijnen, x_breaks = seq(0, 200, 50)
 )
 p_pal_slib_gebied <- do.call(plot_box_gebied, c(pal_args, regio_split = FALSE))
 p_pal_slib_regio  <- do.call(plot_box_gebied, c(pal_args, regio_split = TRUE))
@@ -776,28 +796,35 @@ saveRDS(p_pal_slib_gebied, paste0(rds_dir, "p_pal_slib_gebied.rds"))
 saveRDS(p_pal_slib_regio,  paste0(rds_dir, "p_pal_slib_regio.rds"))
 
 ### 6c. P-AL oever (0-25 cm) en slib naast elkaar per gebied ---------------------
-# Twee boxplots per gebied; gebieden gesorteerd op mediane P-AL in het slib.
-# Rode lijn: P-AL 50 = klasse 'hoog' grasland (zie 6b); stippellijn: ALE-kantelpunt
-# hydrofyten (geldt voor slib).
+# Twee boxplots per gebied (slib boven, oever eronder), panelen per regio;
+# gebieden binnen een regio gesorteerd op mediane P-AL in het slib (hoogste
+# bovenaan). Grijze lijnen scheiden de gebieden. Rode lijn: P-AL 50 = klasse
+# 'hoog' grasland (zie 6b); stippellijn: ALE-kantelpunt hydrofyten (geldt voor slib).
+# Groot lettertype (base_size 24): de figuur wordt in Word verkleind tot paginabreedte.
 pal_os <- melt(
-  abio_sel[!is.na(Gebiedsnaam),
-            .(Gebiedsnaam = as.character(Gebiedsnaam),
+  abio_sel[!is.na(Gebiedsnaam) & !is.na(regio),
+            .(SlootID, regio, Gebiedsnaam = as.character(Gebiedsnaam),
               `Oever (0-25 cm)` = `P-AL mg p2o5/100g_OR_25`,
               Slib = `P-AL mg p2o5/100g_SB`)],
-  id.vars = "Gebiedsnaam", variable.name = "compartiment", value.name = "pal",
+  id.vars = c("SlootID", "regio", "Gebiedsnaam"), variable.name = "compartiment", value.name = "pal",
   variable.factor = TRUE
 )[!is.na(pal)]
+pal_os[, regio := factor(as.character(regio), levels = regio_niveaus)]
 pal_os_volgorde <- pal_os[compartiment == "Slib", .(med = median(pal)), by = Gebiedsnaam][order(med), Gebiedsnaam]
 pal_os_volgorde <- c(setdiff(unique(pal_os$Gebiedsnaam), pal_os_volgorde), pal_os_volgorde)
 pal_os[, Gebiedsnaam := factor(Gebiedsnaam, levels = pal_os_volgorde)]
 # Volgorde binnen een gebied: slib boven, oever onder
 pal_os[, compartiment := factor(compartiment, levels = c("Oever (0-25 cm)", "Slib"))]
+labels_regio_os <- label_regio_n(pal_os$regio, pal_os$SlootID, eenheid = "sloten", regel_eind = "\n")
 
 p_pal_oever_slib <- ggplot(pal_os, aes(y = Gebiedsnaam, x = pal, fill = compartiment)) +
+  geom_hline(data = scheiding_gebieden(pal_os, per_facet = TRUE), aes(yintercept = y),
+             colour = "grey70", linewidth = 0.4) +
   geom_boxplot(position = position_dodge(width = 0.8), width = 0.7,
-               outlier.shape = NA, alpha = 0.85, colour = "grey20", linewidth = 0.4) +
+               outlier.shape = NA, alpha = 0.85, colour = "grey20", linewidth = 0.5) +
   geom_vline(data = pal_lijnen, aes(xintercept = x, colour = label, linetype = label),
-             linewidth = 0.9, key_glyph = "path") +
+             linewidth = 1.1, key_glyph = "path") +
+  facet_grid(regio ~ ., scales = "free_y", space = "free_y", labeller = as_labeller(labels_regio_os)) +
   scale_fill_manual("P-AL in", values = c("Oever (0-25 cm)" = "#009E73", "Slib" = "#E69F00"),
                     breaks = c("Slib", "Oever (0-25 cm)")) +
   scale_colour_manual("Grenswaarden", values = setNames(pal_lijnen$kleur, pal_lijnen$label)) +
@@ -805,24 +832,22 @@ p_pal_oever_slib <- ggplot(pal_os, aes(y = Gebiedsnaam, x = pal, fill = comparti
   scale_x_continuous(name = expression("P-AL (mg P"[2]*"O"[5]*" per 100 g)"),
                      breaks = seq(0, 200, 25), expand = expansion(mult = c(0.01, 0.03))) +
   coord_cartesian(xlim = c(0, NA)) +
-  # grenswaarden onder elkaar (ncol = 1), anders valt de legenda rechts buiten de figuur
+  # grenswaarden onder elkaar (ncol = 1), anders valt de legenda buiten de figuur
   guides(fill = guide_legend(order = 1), colour = guide_legend(order = 2, ncol = 1),
          linetype = guide_legend(order = 2, ncol = 1)) +
-  labs(y = "Gebied", title = "P-AL in oever en slib per gebied") +
-  theme_minimal(base_size = 15) +
+  labs(y = NULL, title = "P-AL in oever en slib per gebied") +
+  NMI.Themes::theme_NMI(base_size = 24) + hulplijnen_nmi(as = "x") +
   theme(
-    axis.text = element_text(size = 13),
-    axis.title = element_text(size = 14),
-    axis.ticks = element_line(colour = "black"),
-    axis.line = element_line(colour = "black"),
-    plot.title = element_text(size = 14, face = "bold", hjust = 0.5),
-    panel.border = element_rect(colour = "black", fill = NA),
-    panel.grid.minor = element_blank(),
-    panel.grid.major.y = element_blank(),
+    axis.text = element_text(size = 22, colour = "black"),
+    axis.title = element_text(size = 24),
+    strip.text.y = element_text(size = 22, face = "bold", angle = -90, lineheight = 0.9),
+    plot.title = element_text(size = 26, face = "bold", hjust = 0.5),
     legend.position = "bottom",
     legend.box = "vertical",
     legend.box.just = "left",
-    legend.text = element_text(size = 12)
+    legend.title = element_text(size = 22, face = "bold"),
+    legend.text = element_text(size = 22),
+    legend.key.width = unit(1.6, "cm")
   )
 
 p_pal_oever_slib
@@ -1122,7 +1147,7 @@ png_formaat <- list(
   p_ammonium_toxiciteit_regio   = c(9, 9),
   p_pal_slib_gebied             = c(9, 7),
   p_pal_slib_regio              = c(9, 9),
-  p_pal_oever_slib              = c(9, 13),
+  p_pal_oever_slib              = c(11, 16),
   p_pal_ammonium_regio          = c(15, 11),
   p_pal_ammonium_regio_box      = c(12, 6),
   p_p_nalevering_gebied         = c(14, 13)
@@ -1138,11 +1163,16 @@ for (naam in names(png_formaat)) {
 rm(naam)
 
 # Controle-aantallen en v2-export (NMI-huisstijl) van de figuren per regio
-controleer_aantallen(abio_sel[!is.na(`P-AL mg p2o5/100g_SB`)], script_naam, "p_pal_slib_regio / p_pal_ammonium_regio(_box): P-AL",
+controleer_aantallen(abio_sel[!is.na(`P-AL mg p2o5/100g_SB`)], script_naam, "p_pal_ammonium_regio_box: P-AL",
                      subset_reden = "sloten met P-AL in het slib")
-controleer_aantallen(abio_sel[!is.na(`NH4_µmol/l_PW`)], script_naam, "p_ammonium_toxiciteit_regio / p_pal_ammonium_regio(_box): NH4",
+controleer_aantallen(abio_sel[!is.na(`NH4_µmol/l_PW`)], script_naam, "p_ammonium_toxiciteit_regio / p_pal_ammonium_regio_box: NH4",
                      subset_reden = "sloten met NH4 in het poriewater van het slib")
-for (naam in c("p_ammonium_toxiciteit_regio", "p_pal_slib_regio", "p_pal_ammonium_regio", "p_pal_ammonium_regio_box")) {
+controleer_aantallen(pal_os[, .(SlootID, Gebiedsnaam = as.character(Gebiedsnaam))],
+                     script_naam, "p_pal_oever_slib: P-AL slib of oever 0-25 cm",
+                     subset_reden = "sloten met P-AL in het slib of de oever (0-25 cm)")
+# v2-export alleen van de figuren in het eindrapport (3M/E.17, E.18, 3J); p_pal_slib_regio en
+# p_pal_ammonium_regio vervallen als v2-figuur (3 dec 2026), de objecten blijven voor het modellenrapport.
+for (naam in c("p_ammonium_toxiciteit_regio", "p_pal_oever_slib", "p_pal_ammonium_regio_box")) {
   if (!exists(naam)) next
   bewaar_figuur(get(naam), file.path(png_dir, paste0(naam, ".png")),
                 width = png_formaat[[naam]][1], height = png_formaat[[naam]][2], units = "in")

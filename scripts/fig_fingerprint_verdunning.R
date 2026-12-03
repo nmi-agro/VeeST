@@ -19,7 +19,8 @@
 # XRF-kolommen heten naar het oxide (Fe2O3, P2O5, SO3, ...) maar bevatten het
 # totaal van het element (g Fe/kg enz.); labels tonen daarom het element.
 # Fe/P en Fe/S uit XRF worden hier herberekend met de molmassa van het element
-# (Fe 55,85; P 30,97; S 32,06). In abio_proj van vóór 23-11-2026 was S gedeeld
+# (Fe 55,85; P 30,97; S 32,06). Fe/S in de vaste fase van het slib ook uit de
+# B-WARE-destructie (Fe en S in mmol/kg DW; alleen slib). In abio_proj van vóór 23-11-2026 was S gedeeld
 # door 30,97 (slib) resp. 32,97 (oever).
 #
 # Let op bij de correctie:
@@ -60,6 +61,10 @@ for (l in c('SB', 'OR_25', 'OR_50')) {
   abio[, (paste0('feP_XRF_', l)) := fe / (num(get(paste0('P2O5_xrf_g/kg_', l))) / 30.97)]
   abio[, (paste0('feS_XRF_', l)) := fe / (num(get(paste0('SO3_xrf_g/kg_', l))) / 32.06)]
 }
+# Molaire Fe/S in de vaste fase uit de destructie (B-WARE, mmol/kg DW; alleen
+# slib). Destructie geeft circa 0,7 x het XRF-Fe (silicaat-Fe lost niet op) en
+# circa 1,7 x het XRF-S, dus Fe/S uit destructie ligt systematisch lager.
+abio[, feS_DEST_SB := num(`Fe_mmol/kg DW_SB`) / num(`S_mmol/kg DW_SB`)]
 
 # Eén rij per sloot (selectierij), numeriek, met regio; OS afgetopt op 99%
 basis_per_sloot <- function(kolommen) {
@@ -76,26 +81,40 @@ basis_per_sloot <- function(kolommen) {
 #' @param sel named list per parameter: list(stam = kolomnaam zonder
 #'   laagsuffix, label = kolomkop, vormen = deelset van c('dm', 'min', 'os')
 #'   of 'gem', lagen = laagcodes (standaard slib en oever), ref = waarden voor
-#'   referentielijnen (optioneel)).
+#'   referentielijnen (optioneel), bron = optioneel named list van
+#'   meetmethoden, elk list(stam, lagen), die samen in één paneel komen,
+#'   gescheiden door een verticale lijn; de naam van de methode komt onder de
+#'   laag op de x-as).
 #' @param bestand bestandsnaam (zonder pad) van de png.
 plot_verdunning <- function(sel, bestand) {
   lagen_van <- function(s) if (is.null(s$lagen)) c('SB', 'OR_25', 'OR_50') else s$lagen
-  kolommen <- unlist(lapply(sel, function(s) paste0(s$stam, '_', lagen_van(s))))
+  # per parameter de meetmethoden: list(methode = list(stam, lagen)); zonder
+  # `bron` één methode zonder naam
+  bronnen_van <- function(s) if (is.null(s$bron)) list(list(stam = s$stam, lagen = lagen_van(s))) else s$bron
+  kolommen <- unlist(lapply(sel, function(s) lapply(bronnen_van(s), function(b) paste0(b$stam, '_', b$lagen))))
   d <- basis_per_sloot(kolommen)
+  # x-label: laag, bij meerdere methoden met de methode eronder
+  laag_label <- function(l, methode) {
+    if (is.null(methode)) return(lagen[[l]])
+    paste0(lagen[[l]], '\n', methode)
+  }
   long <- rbindlist(lapply(names(sel), function(nm) {
-    s <- sel[[nm]]
-    rbindlist(lapply(lagen_van(s), function(l) {
-      kol <- paste0(s$stam, '_', l)
-      if (!kol %in% names(d)) { message('  ontbreekt: ', kol); return(NULL) }
-      x <- d[[kol]]; os <- if (l %in% names(os_cols)) d[[os_cols[[l]]]] / 100 else NA_real_
-      rbindlist(lapply(s$vormen, function(v) {
-        w <- switch(v, dm = x, gem = x, min = x / (1 - os), os = x / os)
-        data.table(par = nm, laag = l, regio = d$regio, SlootID = d$SlootID, vorm = v, waarde = w)
+    s <- sel[[nm]]; br <- bronnen_van(s)
+    rbindlist(lapply(seq_along(br), function(i) {
+      b <- br[[i]]; methode <- names(br)[i]
+      rbindlist(lapply(b$lagen, function(l) {
+        kol <- paste0(b$stam, '_', l)
+        if (!kol %in% names(d)) { message('  ontbreekt: ', kol); return(NULL) }
+        x <- d[[kol]]; os <- if (l %in% names(os_cols)) d[[os_cols[[l]]]] / 100 else NA_real_
+        rbindlist(lapply(s$vormen, function(v) {
+          w <- switch(v, dm = x, gem = x, min = x / (1 - os), os = x / os)
+          data.table(par = nm, laag = laag_label(l, methode), groep = i, regio = d$regio, SlootID = d$SlootID, vorm = v, waarde = w)
+        }))
       }))
     }))
   }))
   long <- long[is.finite(waarde)]
-  long[, laag := factor(lagen[laag], levels = lagen)]
+  long[, laag := factor(laag, levels = unique(c(unname(lagen), laag)))]
   vormen <- intersect(names(vorm_lab), unique(long$vorm))
   pars <- names(sel)
 
@@ -113,6 +132,11 @@ plot_verdunning <- function(sel, bestand) {
     tt <- tst[par == pp & vorm == vv][, `:=`(kop = s$label, rij = vorm_lab[[vv]])]
     if (log_as) tt[, y := y * 1.25] else tt[, y := y + 0.04 * diff(range(dd$waarde))]
     g <- ggplot(dd, aes(x = laag, y = waarde, fill = regio))
+    # scheidingslijn tussen meetmethoden in hetzelfde paneel
+    if (uniqueN(dd$groep) > 1L) {
+      n_per_groep <- dd[, .(n = uniqueN(laag)), keyby = groep]$n
+      g <- g + geom_vline(xintercept = cumsum(n_per_groep)[-length(n_per_groep)] + 0.5, colour = 'grey60', linewidth = 0.4)
+    }
     if (!is.null(s$ref)) g <- g + geom_hline(yintercept = s$ref, colour = palette_nmi()[['nmi_dgrey']],
                                              linetype = 'dashed', linewidth = 0.4)
     g <- g +
@@ -143,7 +167,9 @@ plot_verdunning <- function(sel, bestand) {
     cellen[[length(cellen) + 1L]] <- cel(pp, vv, top, links)
   }
   ref_txt <- unique(unlist(lapply(sel, function(s) if (!is.null(s$ref)) s$label)))
-  p <- wrap_plots(cellen, ncol = length(pars), byrow = TRUE, guides = 'collect') +
+  # paneelbreedte naar het aantal lagen op de x-as (minimaal 3, ruimte voor de kop)
+  breedtes <- pmax(long[, .(n = uniqueN(laag)), by = par][match(pars, par), n], 3)
+  p <- wrap_plots(cellen, ncol = length(pars), byrow = TRUE, guides = 'collect', widths = breedtes) +
     plot_annotation(
       caption = paste0('Per sloot de meting uit de analyseselectie. Elk paneel heeft een eigen y-as; bij een groot bereik een log-as.',
                        '\nWilcoxon west tegen noordoost per laag: *** p < 0,001, ** p < 0,01, * p < 0,05, n.s. niet significant.',
@@ -152,7 +178,7 @@ plot_verdunning <- function(sel, bestand) {
     theme(legend.position = 'top')
   controleer_aantallen(d, 'scripts/fig_fingerprint_verdunning.R', bestand,
                        subset_reden = 'per element alleen sloten met meting; aantallen per laag kunnen lager zijn')
-  bewaar_figuur(p, paste0(out_dir, bestand), width = 3 + 4.2 * length(pars), height = 4 + 5 * length(vormen))
+  bewaar_figuur(p, paste0(out_dir, bestand), width = 3 + 1.4 * sum(breedtes), height = 4 + 5 * length(vormen))
   invisible(p)
 }
 
@@ -163,36 +189,17 @@ xrf <- function(kol, eenheid = 'g/kg', label = kol, vormen = c('dm', 'min')) {
 }
 alle3 <- c('dm', 'min', 'os')
 
+# Alleen verdunning_fe_p_fe_s.png staat in het eindrapport (E.22); de figuren
+# verdunning_minerale_delen, _ca_mg_fe_s, _metalen, _fosfor en _stikstof zijn
+# vervallen (3 dec 2026).
 selecties <- list(
-  # lithogene elementen: per kg droge stof en per kg minerale delen
-  verdunning_minerale_delen = list(
-    Si = xrf('SiO2', label = 'Si'), Al = xrf('Al2O3', label = 'Al'),
-    Ti = xrf('TiO2', label = 'Ti'), Ga = xrf('Ga', 'mg/kg'), Mg = xrf('MgO', label = 'Mg')),
-  # Ca bindt aan klei en organische stof; S zit vooral organisch/als sulfide
-  verdunning_ca_mg_fe_s = list(
-    Ca = xrf('CaO', label = 'Ca', vormen = alle3), Mg = xrf('MgO', label = 'Mg'),
-    Fe = xrf('Fe2O3', label = 'Fe'), S = xrf('SO3', label = 'S', vormen = c('dm', 'os'))),
-  # zware metalen binden aan klei en organische stof (+ pH, niet gecorrigeerd)
-  verdunning_metalen = list(
-    Zn = xrf('Zn', 'mg/kg', vormen = alle3), Pb = xrf('Pb', 'mg/kg', vormen = alle3),
-    Cu = xrf('Cu', 'mg/kg', vormen = alle3), Ni = xrf('Ni', 'mg/kg', vormen = alle3),
-    pH = list(stam = 'pH_CC', label = 'pH-CaCl2 (–)', vormen = 'gem')),
-  # fosfor: per kg droge stof en per kg organische stof
-  verdunning_fosfor = list(
-    P = xrf('P2O5', label = 'P', vormen = c('dm', 'os')),
-    PAL = list(stam = 'P-AL mg p2o5/100g', label = 'P-AL (mg P2O5/100 g)', vormen = c('dm', 'os')),
-    PCC = list(stam = 'P_CC_mg/kg', label = 'P-CaCl2 (mg/kg)', vormen = c('dm', 'os'))),
-  # stikstof (CaCl2): per kg droge stof en per kg organische stof
-  verdunning_stikstof = list(
-    NH4 = list(stam = 'N-NH4_CC_mg/kg', label = 'N-NH4 CaCl2 (mg/kg)', vormen = c('dm', 'os')),
-    NO3 = list(stam = 'N-NO3_CC_mg/kg', label = 'N-NO3 CaCl2 (mg/kg)', vormen = c('dm', 'os'))),
   # verhoudingen (mol/mol), zoals gemeten, met referentielijnen
   verdunning_fe_p_fe_s = list(
     feP_pw = list(stam = 'feP', label = 'Fe/P poriewater (mol/mol)', vormen = 'gem', lagen = 'PW', ref = c(1, 3)),
     feP_xrf = list(stam = 'feP_XRF', label = 'Fe/P totaal, XRF (mol/mol)', vormen = 'gem', ref = c(1, 3)),
-    feP_cc = list(stam = 'feP_CC', label = 'Fe/P CaCl2 (mol/mol)', vormen = 'gem', ref = c(1, 3)),
-    feS_xrf = list(stam = 'feS_XRF', label = 'Fe/S totaal, XRF (mol/mol)', vormen = 'gem', ref = 1),
-    feS_cc = list(stam = 'feS_CC', label = 'Fe/S CaCl2 (mol/mol)', vormen = 'gem', ref = 1))
+    feS_tot = list(label = 'Fe/S totaal (mol/mol)', vormen = 'gem', ref = 1,
+                   bron = list(destructie = list(stam = 'feS_DEST', lagen = 'SB'),
+                               XRF = list(stam = 'feS_XRF', lagen = c('SB', 'OR_25', 'OR_50')))))
 )
 
 for (nm in names(selecties)) {

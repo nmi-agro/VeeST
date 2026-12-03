@@ -73,8 +73,9 @@ vt_t <- vt[!is.na(trofie)]
 controleer_aantallen(vt_t, script_naam, 'Bijlage E veentypering (met typering)',
                      subset_reden = 'sloten zonder C/N of uitwisselbaar Ca in 25-50 cm hebben geen typering')
 tert <- function(x) quantile(x, c(1 / 3, 2 / 3), na.rm = TRUE)
-g_cn <- tert(vt$A_CN_OF_OR_50); g_ca <- tert(vt$`CA_CO_mmol+/kg_OR_50`)
-voeg('Veentypering', 'Bijlage E, punt 1', 'grenzen C/N', paste(r2(g_cn, 1), collapse = ' en '), '11 en 12,5 (19-11: 11 en 13)')
+# C/N = TOC / totaal-N (CN_OR_50, 3 dec 2026)
+g_cn <- tert(vt$CN_OR_50); g_ca <- tert(vt$`CA_CO_mmol+/kg_OR_50`)
+voeg('Veentypering', 'Bijlage E, punt 1', 'grenzen C/N', paste(r2(g_cn, 1), collapse = ' en '), '12,5 en 16,7 (TOC/N, 3-12; gerapporteerde C/N gaf 11 en 12,5)')
 voeg('Veentypering', 'Bijlage E, punt 1', 'grenzen Ca (mmol+/kg)', paste(round(g_ca), collapse = ' en '), '384 en 590 (19-11: 394 en 592)')
 n_tr <- table(vt_t$trofie)
 voeg('Veentypering', 'Bijlage E, punt 1', 'arm / midden / rijk', paste(n_tr, collapse = ' / '), '76 / 58 / 96 (= 230)', sum(n_tr))

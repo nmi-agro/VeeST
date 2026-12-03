@@ -22,7 +22,7 @@
 #     (verwisseld, net als Start_traject_long/lat); hier rechtgezet.
 #   * Kolommen A_*_RT / A_*_OF / Z_* van de oever staan in de labbestanden op
 #     het tabblad LiaB. Hier worden de natchemische kolommen gebruikt (XRF,
-#     TOC, P-AL, CaCl2, cobalt-hexamine, Mehlich-3) plus C/N (A_CN_OF), de
+#     TOC, P-AL, CaCl2, cobalt-hexamine, Mehlich-3) plus C/N (= TOC / A_N_RT), de
 #     enige C/N-kolom in de database.
 #   * Voor slib is geen TOC of C/N gemeten, alleen organische stof (LOI);
 #     C_est = OS / 1,72. Poriewater heeft DOC (alleen 2024) en TIC/CO2/HCO3.
@@ -209,7 +209,8 @@ maak_dt_bank <- function(abio) {
       S_CaCl2   = kol(abio, paste0('^S_CC_mg/kg_', sfx, '$')) / mm[['S']],
       pH_CaCl2  = kol(abio, paste0('^pH_CC_', sfx, '$')),
       TOC       = kol(abio, paste0('^TOC \\[g/kg\\]_', sfx, '$')) / mm[['C']], # mol C/kg
-      CN        = kol(abio, paste0('^A_CN_OF_', sfx, '$')),                   # liab-schatting
+      CN_reported = kol(abio, paste0('^A_CN_OF_', sfx, '$')),                 # liab-C / liab-N (niet gebruikt)
+      N_tot     = kol(abio, paste0('^A_N_RT_', sfx, '$')),                    # g N/kg, liab-schatting
       Ca_exch   = kol(abio, paste0('^CA_CO_mmol\\+/kg_', sfx, '$')),           # mmol+/kg
       Mg_exch   = kol(abio, paste0('^MG_CO_mmol\\+/kg_', sfx, '$')),
       CEC       = kol(abio, paste0('^CEC_CO_mmol\\+/kg_', sfx, '$')),
@@ -219,6 +220,12 @@ maak_dt_bank <- function(abio) {
       clay_pct  = kol(abio, paste0('^Z_CLAY_SA_', sfx, '$')),                 # gemodelleerd
       density_est = kol(abio, paste0('^A_DENSITY_SA_', sfx, '$'))            # liab-schatting
     )]
+    # C/N = gemeten TOC (droge verbranding) / totaal-N (A_N_RT, liab-schatting),
+    # beide g/kg. Advies AgroCares (1 dec 2026): zelf berekende C/N is
+    # betrouwbaarder dan de gerapporteerde A_CN_OF, die liab-C gebruikt en boven
+    # ~300 g C/kg afvlakt. Sinds 3 dec 2026 overal in de analyses (CN);
+    # CN_reported blijft alleen ter vergelijking.
+    out[, CN := TOC * mm[['C']] / N_tot]
     out
   }
   rbindlist(list(een_laag('OR_25', 'top'), een_laag('OR_50', 'sub')))[]

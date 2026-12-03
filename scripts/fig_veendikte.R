@@ -60,7 +60,7 @@ r <- rast(tif)
 pt <- st_transform(st_as_sf(sl, coords = c('lon', 'lat'), crs = 4326), crs(r))
 sl[, veendikte_cm := 100 * terra::extract(r, vect(st_buffer(pt, buffer_m)), fun = median, na.rm = TRUE)[, 2]]
 sl[, veendikte_punt_cm := 100 * terra::extract(r, vect(pt))[, 2]]
-vt <- as.data.table(readRDS(paste0(rds_dir, 'veentypering_sloot.rds')))[, .(SlootID, trofie, mineraal, type)]
+vt <- as.data.table(readRDS(paste0(rds_dir, 'veentypering_sloot.rds')))[, .(SlootID, trofie = cn_klasse, mineraal, type = type_cn)]  # C/N-klasse (zonder Ca)
 sl <- merge(sl, vt, by = 'SlootID', all.x = TRUE)
 saveRDS(sl, paste0(rds_dir, 'veendikte_sloot.rds'))  # alle WP1/WP2-sloten (ook voor R/publicaties)
 
@@ -94,7 +94,7 @@ p_geb <- ggplot(geb, aes(y = lab, x = med, colour = regio)) +
   scale_x_continuous(labels = nl_num, breaks = seq(0, 600, 100), expand = expansion(mult = c(0.02, 0.05))) +
   labs(x = 'Veendikte (cm)', y = NULL, title = 'Veendikte per gebied',
        subtitle = 'Mediaan en P25–P75 van de sloten; (n) = aantal sloten\nstippellijn = 120 cm (grens bodemkaart: ondergrond binnen boorbereik)') +
-  theme_NMI(base_size = 10) +
+  theme_NMI(base_size = 10) + hulplijnen_nmi(as = 'x') +
   theme(panel.grid.minor = element_blank(), strip.text = element_text(face = 'bold'),
         panel.border = element_rect(colour = 'grey60', fill = NA), axis.text.y = element_text(size = 7.5),
         strip.text.y = element_text(angle = -90, size = 8),
@@ -118,7 +118,7 @@ p_rel <- ggplot(d2, aes(x = vd_plot, y = dk_perceel_diep, colour = regio)) +
        subtitle = paste0('Per sloot; lijnen = lineaire fit op log-log-schaal per regio;\n',
                          'rho = Spearman-rangcorrelatie; rode stippellijn = 0,5 MPa;\n',
                          'veendikte < 10 cm weergegeven als 10')) +
-  theme_NMI(base_size = 10) +
+  theme_NMI(base_size = 10) + hulplijnen_nmi(as = 'xy') +
   theme(legend.position = 'bottom', panel.grid.minor = element_blank(),
         panel.border = element_rect(colour = 'grey60', fill = NA), plot.subtitle = element_text(size = 8))
 
@@ -134,7 +134,7 @@ bewaar_figuur(p, paste0(out_dir, 'veendikte_draagkracht.png'), width = 24, heigh
 
 ## 4) regressiemodel: verklaart veendikte het regioverschil op diepte? ----------------
 # Lineair model van log(draagkracht perceel 50-80 cm) per sloot, stapsgewijs
-# uitgebreid met voedselrijkdom (arm/midden/rijk, uit veentypering_sloot.rds) en
+# uitgebreid met C/N-klasse (hoog/midden/laag, uit veentypering_sloot.rds) en
 # log(veendikte). De log maakt de scheve draagkrachtverdeling symmetrischer en
 # de coëfficiënten leesbaar als procentuele verschillen (exp(b) - 1); log(veendikte)
 # omdat 0,5 tegenover 1 m vermoedelijk meer uitmaakt dan 4 tegenover 4,5 m.
@@ -143,15 +143,15 @@ bewaar_figuur(p, paste0(out_dir, 'veendikte_draagkracht.png'), width = 24, heigh
 # verschuiving van het regio-effect, niet om een voorspellend model.
 dm <- sl[is.finite(dk_perceel_diep) & dk_perceel_diep > 0 & !is.na(trofie)]
 dm[, regio := factor(regio, levels = regio_niveaus)]                   # West = referentie
-dm[, trofie := factor(trofie, levels = c('arm', 'midden', 'rijk'))]
+dm[, trofie := factor(trofie, levels = c('hoog', 'midden', 'laag'))]
 dm[, log_veendikte := log(pmax(veendikte_cm, 10))]                      # 0 cm veen afgetopt op 10 cm
 
 modellen <- list(
   'regio'                            = log(dk_perceel_diep) ~ regio,
-  'regio + voedselrijkdom'           = log(dk_perceel_diep) ~ regio + trofie,
+  'regio + C/N-klasse'           = log(dk_perceel_diep) ~ regio + trofie,
   'regio + log(veendikte)'           = log(dk_perceel_diep) ~ regio + log_veendikte,
-  'regio + voedselrijkdom + log(veendikte)' = log(dk_perceel_diep) ~ regio + trofie + log_veendikte,
-  'regio x log(veendikte) + voedselrijkdom'  = log(dk_perceel_diep) ~ regio * log_veendikte + trofie
+  'regio + C/N-klasse + log(veendikte)' = log(dk_perceel_diep) ~ regio + trofie + log_veendikte,
+  'regio x log(veendikte) + C/N-klasse'  = log(dk_perceel_diep) ~ regio * log_veendikte + trofie
 )
 
 #' Coëfficiënten van een lm als tabel
@@ -168,8 +168,8 @@ fits <- lapply(modellen, function(f) lm(f, data = dm))
 veendikte_model <- rbindlist(Map(coef_tabel, fits, names(fits)))
 veendikte_model[, term := fcase(
   term == 'regioNoordoost', 'regio: noordoost t.o.v. west',
-  term == 'trofiemidden', 'voedselrijkdom: midden t.o.v. arm',
-  term == 'trofierijk', 'voedselrijkdom: rijk t.o.v. arm',
+  term == 'trofiemidden', 'C/N-klasse: midden t.o.v. hoog',
+  term == 'trofielaag', 'C/N-klasse: laag t.o.v. hoog',
   term == 'log_veendikte', 'log(veendikte)',
   term == 'regioNoordoost:log_veendikte', 'regio x log(veendikte)',
   default = term)]
@@ -177,12 +177,12 @@ veendikte_model[, c('b', 'effect_pct', 'p', 'r2') := .(round(b, 3), round(effect
 message('regressiemodel log(draagkracht perceel 50-80 cm), n = ', nobs(fits[[1]]), ' sloten:')
 print(veendikte_model)
 # effect per verdubbeling van de veendikte in het volledige model
-b_vd <- coef(fits[['regio + voedselrijkdom + log(veendikte)']])[['log_veendikte']]
+b_vd <- coef(fits[['regio + C/N-klasse + log(veendikte)']])[['log_veendikte']]
 message('per verdubbeling veendikte: ', round(100 * (2^b_vd - 1), 1), ' % draagkracht')
 saveRDS(list(tabel = veendikte_model, fits = fits, data = dm[, .(SlootID, Gebiedsnaam, regio, trofie, veendikte_cm, dk_perceel_diep)]),
         paste0(rds_dir, 'veendikte_model.rds'))
 
-## 5) draagkracht over diepte per veendikteklasse, lijnen per voedselrijkdom -------
+## 5) draagkracht over diepte per veendikteklasse, lijnen per C/N-klasse -------
 # Zelfde opzet als draagkracht_diepte_oost_west.png (fig_veentypering.R), maar
 # met veendikteklassen als panelen in plaats van regio: veendikte verklaart het
 # regioverschil in draagkracht op diepte (zie het model hierboven: het
@@ -190,14 +190,14 @@ saveRDS(list(tabel = veendikte_model, fits = fits, data = dm[, .(SlootID, Gebied
 # bodemkaart: ondergrond binnen boorbereik), 120-300 cm en >= 300 cm.
 # Let op: veendikte en regio overlappen sterk (in noordoost geen sloot >= 300
 # cm, in west geen < 40 cm). Per sloot de selectierij (analyseselectie).
-# Toets 1 (sterren rechts): Kruskal-Wallis arm/midden/rijk binnen de klasse.
+# Toets 1 (sterren rechts): Kruskal-Wallis hoog/midden/laag binnen de klasse.
 # Toets 2 (bolletjes): Kruskal-Wallis tussen de drie veendikteklassen binnen
-# één voedselrijkdomklasse.
+# één C/N-klasse.
 bakken <- c('[0,10]', '(10,20]', '(20,30]', '(30,40]', '(40,50]', '(50,85]')
 bak_mid <- c(5, 15, 25, 35, 45, 65)
 kol_dk <- c(paste0('oever_', bakken), paste0('perceel_', bakken))
 vd_niveaus <- c('< 120 cm', '120–300 cm', '≥ 300 cm')
-kleuren_trofie <- c(arm = palette_nmi()[['nmi_orange']], midden = palette_nmi()[['nmi_dgrey']], rijk = palette_nmi()[['nmi_dgreen']])
+kleuren_trofie <- c(hoog = palette_nmi()[['nmi_orange']], midden = palette_nmi()[['nmi_dgrey']], laag = palette_nmi()[['nmi_dgreen']])
 ster <- function(p) fifelse(is.na(p), '', fifelse(p < 0.001, '***', fifelse(p < 0.01, '**', fifelse(p < 0.05, '*', 'n.s.'))))
 
 dsel <- abio[MeenemenDataAnalyse_totaal == 'ja', c('SlootID', 'drglg', kol_dk), with = FALSE]
@@ -220,9 +220,9 @@ gem_vt <- merge(gem_vt, kw_vd, by = c('trofie', 'sectie', 'diepte'), all.x = TRU
 gem_vt[, toets2 := factor(fifelse(!is.na(p_vd) & p_vd < 0.05, 'significant', 'niet significant'), levels = c('significant', 'niet significant'))]
 gem_vt[, rand_pt := fifelse(toets2 == 'significant', 'zwart', as.character(trofie))]
 gem_vt[, vul_pt := fifelse(toets2 == 'significant', as.character(trofie), 'open')]
-message('toets 2, verschil tussen veendikteklassen per voedselrijkdom en diepte:')
+message('toets 2, verschil tussen veendikteklassen per C/N-klasse en diepte:')
 print(unique(gem_vt[, .(sectie, diepte, trofie, p_vd = signif(p_vd, 2))])[order(sectie, trofie, diepte)])
-message('zonder onderscheid in voedselrijkdom (gemiddelde per klasse < 120 / 120-300 / >= 300 cm):')
+message('zonder onderscheid in C/N-klasse (gemiddelde per klasse < 120 / 120-300 / >= 300 cm):')
 print(dkv[, .(p = signif(kruskal.test(weerstand, vd_klasse)$p.value, 2),
               gem = paste(round(tapply(weerstand, vd_klasse, mean), 2), collapse = ' / ')), by = .(sectie, diepte)][order(sectie, diepte)])
 
@@ -251,20 +251,20 @@ p_dk_vd <- ggplot() +
   scale_x_continuous(name = 'Indringingsweerstand (MPa)', labels = nl_num) +
   coord_cartesian(xlim = c(0, x_max_vd)) +
   scale_colour_manual(values = c(kleuren_trofie, zwart = 'black'), breaks = names(kleuren_trofie),
-                      name = 'Voedselrijkdom veen (25–50 cm)') +
+                      name = 'C/N-klasse veen (25–50 cm)') +
   scale_fill_manual(values = c(kleuren_trofie, open = 'white'), guide = 'none') +
   scale_size_manual(values = c(significant = 4.5, 'niet significant' = 2.6), guide = 'none') +
   scale_shape_manual(values = c(significant = 21, 'niet significant' = 21), drop = FALSE,
-                     name = 'Toets 2 (verschil tussen veendikteklassen binnen de voedselrijkdomklasse)',
+                     name = 'Toets 2 (verschil tussen veendikteklassen binnen de C/N-klasse)',
                      labels = c(significant = 'gevuld, zwarte rand: significant (p < 0,05)', 'niet significant' = 'open: niet significant')) +
   guides(colour = guide_legend(order = 1, override.aes = list(shape = NA, linewidth = 1.2)),
          shape = guide_legend(order = 2, nrow = 2, override.aes = list(colour = c('black', 'grey40'), fill = c('grey40', 'white'), size = c(4.5, 2.6), stroke = 1.2))) +
-  labs(title = 'Draagkracht over diepte per veendikte en voedselrijkdom van het veen',
-       subtitle = paste0('Lijnen = gemiddelde per voedselrijkdomklasse (n ≥ 5 sloten); lichtblauw = drooglegging P10–P90 per veendikteklasse;\n',
+  labs(title = 'Draagkracht over diepte per veendikte en C/N-klasse van het veen',
+       subtitle = paste0('Lijnen = gemiddelde per C/N-klasse (n ≥ 5 sloten); lichtblauw = drooglegging P10–P90 per veendikteklasse;\n',
                          'rode stippellijn = kritische draagkracht (0,5 MPa). Twee verschillende toetsen per diepte:\n',
-                         'Toets 1 (sterren rechts in het paneel): verschil tussen arm, midden en rijk BINNEN de veendikteklasse\n',
+                         'Toets 1 (sterren rechts in het paneel): verschil tussen C/N hoog, midden en laag BINNEN de veendikteklasse\n',
                          '   (Kruskal-Wallis; *** p < 0,001, ** p < 0,01, * p < 0,05, n.s. niet significant)\n',
-                         'Toets 2 (bolletjes op de lijn): verschil tussen de drie veendikteklassen BINNEN één voedselrijkdomklasse\n',
+                         'Toets 2 (bolletjes op de lijn): verschil tussen de drie veendikteklassen BINNEN één C/N-klasse\n',
                          '   (Kruskal-Wallis; gevuld bolletje met zwarte rand = p < 0,05, open bolletje = niet significant; zelfde uitkomst in alle panelen)'),
        caption = bijschrift_vd) +
   theme_NMI(base_size = 11) + hulplijnen_nmi() +
@@ -277,19 +277,14 @@ p_dk_vd <- ggplot() +
 controleer_aantallen(unique(dkv[, .(SlootID, Gebiedsnaam)]), script_naam, 'draagkracht_diepte_veendikte.png',
                      subset_reden = 'sloten met typering en minstens één penetrometermeting (oever of perceel)')
 bewaar_figuur(p_dk_vd, paste0(out_dir, 'draagkracht_diepte_veendikte.png'), width = 24, height = 19)
-# Versie voor de samenvatting zonder de losse metingen
-p_dk_vd_sv <- p_dk_vd
-p_dk_vd_sv$layers <- p_dk_vd_sv$layers[!vapply(p_dk_vd_sv$layers, function(l) inherits(l$geom, 'GeomPoint') && identical(l$aes_params$colour, 'grey75'), logical(1))]
-p_dk_vd_sv <- p_dk_vd_sv + labs(caption = paste0(bijschrift_vd, ' Losse metingen niet getoond.'))
-bewaar_figuur(p_dk_vd_sv, paste0(out_dir, 'draagkracht_diepte_veendikte_samenvatting.png'), width = 24, height = 19)
 
-## 6) redox per veendikteklasse en voedselrijkdom -----------------------------------
+## 6) redox per veendikteklasse en C/N-klasse -----------------------------------
 # Redox omgerekend naar pH 7 (slib_redox_pH7, water_redox_pH7 in abio_proj), per
-# sloot de selectierij. Boxplots per veendikteklasse, kleur = voedselrijkdom.
-# Toetsen: Kruskal-Wallis tussen veendikteklassen en tussen voedselrijkdom-
-# klassen (in de paneelkop) en arm/midden/rijk binnen elke veendikteklasse
+# sloot de selectierij. Boxplots per veendikteklasse, kleur = C/N-klasse.
+# Toetsen: Kruskal-Wallis tussen veendikteklassen en tussen C/N-klasse-
+# klassen (in de paneelkop) en hoog/midden/laag binnen elke veendikteklasse
 # (sterren boven de groep). Daarnaast een lineair model redox ~ log(veendikte)
-# + voedselrijkdom + regio om de overlap van veendikte met regio te controleren
+# + C/N-klasse + regio om de overlap van veendikte met regio te controleren
 # (gewone lm, gebieden niet als groep: p-waarden aan de optimistische kant).
 redox_vars <- c(slib_redox_pH7 = 'Redox slib bij pH 7 (mV)', water_redox_pH7 = 'Redox oppervlaktewater bij pH 7 (mV)')
 rx <- abio[MeenemenDataAnalyse_totaal == 'ja', c('SlootID', names(redox_vars)), with = FALSE]
@@ -300,7 +295,7 @@ rxl[, var := factor(var, names(redox_vars))]
 
 rx_kop <- rxl[, .(p_vd = kruskal.test(redox, vd_klasse)$p.value, p_tr = kruskal.test(redox, trofie)$p.value,
                   rho = cor(redox, veendikte_cm, method = 'spearman'), n = uniqueN(SlootID)), by = var]
-rx_kop[, kop := sprintf('%s\nveendikte: %s; voedselrijkdom: %s; ρ veendikte = %s (n = %d)', redox_vars[as.character(var)],
+rx_kop[, kop := sprintf('%s\nveendikte: %s; C/N-klasse: %s; ρ veendikte = %s (n = %d)', redox_vars[as.character(var)],
                         sub('^$', 'n.s.', ster(p_vd)), sub('^$', 'n.s.', ster(p_tr)), trimws(format(round(rho, 2), decimal.mark = ',')), n)]
 rx_kop <- rx_kop[order(var)][, kop := factor(kop, levels = kop)]  # slib boven, water onder
 rx_binnen <- rxl[, .(p = if (min(table(droplevels(trofie))) >= 5 && uniqueN(trofie) >= 2) kruskal.test(redox, trofie)$p.value else NA_real_,
@@ -314,43 +309,25 @@ rx_mod <- rbindlist(lapply(names(redox_vars), function(v) {
   data.table(var = v, term = rownames(cf), b = round(cf[, 1], 1), p = signif(cf[, 4], 2), r2 = round(summary(m)$r.squared, 2), n = nobs(m))
 }))
 message('redox: Kruskal-Wallis en Spearman:'); print(rx_kop[, .(var, p_vd = signif(p_vd, 2), p_tr = signif(p_tr, 2), rho = round(rho, 2), n)])
-message('redox: mediaan per veendikteklasse x voedselrijkdom:')
+message('redox: mediaan per veendikteklasse x C/N-klasse:')
 print(dcast(rxl[, .(med = round(median(redox))), by = .(var, vd_klasse, trofie)], var + vd_klasse ~ trofie, value.var = 'med'))
-message('redox: lm met log(veendikte) + voedselrijkdom + regio (b in mV; lvd per eenheid ln):'); print(rx_mod)
+message('redox: lm met log(veendikte) + C/N-klasse + regio (b in mV; lvd per eenheid ln):'); print(rx_mod)
 fwrite(rx_mod, 'output/redox_veendikte_model.csv', sep = ';', dec = ',', bom = TRUE)
 
-n_rx <- unique(rxl[, .(SlootID, vd_klasse)])[, .N, keyby = vd_klasse]
-p_rx <- ggplot(rxl, aes(x = vd_klasse, y = redox, fill = trofie)) +
-  geom_hline(yintercept = 0, colour = 'grey50', linewidth = 0.3) +
-  geom_boxplot(position = position_dodge2(preserve = 'single', padding = 0.15), outlier.size = 0.7, outlier.alpha = 0.5, width = 0.75) +
-  geom_text(data = rx_binnen, aes(x = vd_klasse, y = y, label = lab), inherit.aes = FALSE, size = 3) +
-  facet_wrap(~ kop, ncol = 1, scales = 'free_y') +
-  scale_fill_manual(values = kleuren_trofie, name = 'Voedselrijkdom veen (25–50 cm)') +
-  scale_x_discrete(labels = setNames(sprintf('Veendikte %s\n(n = %d)', n_rx$vd_klasse, n_rx$N), as.character(n_rx$vd_klasse))) +
-  scale_y_continuous(labels = nl_num) +
-  labs(x = NULL, y = 'Redoxpotentiaal bij pH 7 (mV)',
-       caption = paste0('Per sloot de meting uit de analyseselectie; sloten met een gemeten veentype. Paneelkop: Kruskal-Wallis tussen de drie\n',
-                        'veendikteklassen en tussen de drie voedselrijkdomklassen; ρ = Spearman met veendikte (cm). Sterren boven een groep:\n',
-                        'verschil arm/midden/rijk binnen de veendikteklasse (*** p < 0,001, ** p < 0,01, * p < 0,05, n.s. niet significant).\n',
-                        'Veendikteklassen overlappen met de regio (≥ 300 cm alleen west; < 120 cm grotendeels noordoost).')) +
-  theme_NMI(base_size = 10) + hulplijnen_nmi() +
-  theme(legend.position = 'top', strip.text = element_text(face = 'bold', size = 9),
-        plot.caption = element_text(hjust = 0, size = 8), plot.caption.position = 'plot')
-controleer_aantallen(unique(rxl[, .(SlootID, Gebiedsnaam)]), script_naam, 'redox_veendikte_trofie.png',
-                     subset_reden = 'sloten met typering en redoxmeting')
-bewaar_figuur(p_rx, paste0(out_dir, 'redox_veendikte_trofie.png'), width = 16, height = 18)
 
-## 7) redox per voedselrijkdom (zonder veendikte) -----------------------------------
-# Zelfde sloten en metingen als sectie 6, maar alleen arm/midden/rijk. Paneelkop:
-# Kruskal-Wallis tussen de drie klassen; sterren boven midden en rijk: paarsgewijze
-# Wilcoxon t.o.v. arm (Holm binnen het paneel). Daarnaast lm redox ~ trofie + regio.
+# Figuur redox_veendikte_trofie.png vervallen (niet in het eindrapport; 3 dec 2026).
+
+## 7) redox per C/N-klasse (zonder veendikte) -----------------------------------
+# Zelfde sloten en metingen als sectie 6, maar alleen hoog/midden/laag. Paneelkop:
+# Kruskal-Wallis tussen de drie klassen; sterren boven midden en laag: paarsgewijze
+# Wilcoxon t.o.v. hoog (Holm binnen het paneel). Daarnaast lm redox ~ trofie + regio.
 rx_tr_kop <- rxl[, .(p_tr = kruskal.test(redox, trofie)$p.value, n = uniqueN(SlootID)), by = var]
-rx_tr_kop[, kop2 := sprintf('%s\nverschil voedselrijkdom: %s (n = %d)', redox_vars[as.character(var)],
+rx_tr_kop[, kop2 := sprintf('%s\nverschil C/N-klasse: %s (n = %d)', redox_vars[as.character(var)],
                             sub('^$', 'n.s.', ster(p_tr)), n)]
 rx_tr_kop <- rx_tr_kop[order(var)][, kop2 := factor(kop2, levels = kop2)]
 rx_tr_paar <- rxl[, {
-  ps <- sapply(c('midden', 'rijk'), function(k) wilcox.test(redox[trofie == k], redox[trofie == 'arm'], exact = FALSE)$p.value)
-  .(trofie = c('midden', 'rijk'), p = p.adjust(ps, 'holm'))
+  ps <- sapply(c('midden', 'laag'), function(k) wilcox.test(redox[trofie == k], redox[trofie == 'hoog'], exact = FALSE)$p.value)
+  .(trofie = c('midden', 'laag'), p = p.adjust(ps, 'holm'))
 }, by = var]
 rx_tr_paar <- merge(rx_tr_paar, rxl[, .(y = max(redox)), by = .(var, trofie)], by = c('var', 'trofie'))
 rx_tr_paar[, `:=`(lab = sub('^$', 'n.s.', ster(p)), trofie = factor(trofie, levels(rxl$trofie)))]
@@ -361,30 +338,12 @@ rx_tr_mod <- rbindlist(lapply(names(redox_vars), function(v) {
   cf <- summary(m)$coefficients[-1, , drop = FALSE]
   data.table(var = v, term = rownames(cf), b = round(cf[, 1], 1), p = signif(cf[, 4], 2), r2 = round(summary(m)$r.squared, 2), n = nobs(m))
 }))
-message('redox per voedselrijkdom: mediaan (alle sloten) en per regio:')
+message('redox per C/N-klasse: mediaan (alle sloten) en per regio:')
 print(dcast(rxl[, .(med = round(median(redox)), n = .N), by = .(var, trofie)], var ~ trofie, value.var = c('med', 'n')))
 print(dcast(rxl[, .(med = round(median(redox))), by = .(var, regio, trofie)], var + regio ~ trofie, value.var = 'med'))
 print(rx_tr_kop[, .(var, p_tr = signif(p_tr, 2), n)]); print(rx_tr_paar[, .(var, trofie, p = signif(p, 2))])
-message('redox: lm voedselrijkdom + regio:'); print(rx_tr_mod)
+message('redox: lm C/N-klasse + regio:'); print(rx_tr_mod)
 fwrite(rx_tr_mod, 'output/redox_trofie_model.csv', sep = ';', dec = ',', bom = TRUE)
 
 n_tr <- unique(rxl[, .(SlootID, trofie)])[, .N, keyby = trofie]
-p_rx_tr <- ggplot(rxl2, aes(x = trofie, y = redox, fill = trofie)) +
-  geom_hline(yintercept = 0, colour = 'grey50', linewidth = 0.3) +
-  geom_boxplot(outlier.size = 0.7, outlier.alpha = 0.5, width = 0.6) +
-  geom_text(data = rx_tr_paar, aes(x = trofie, y = y, label = lab), inherit.aes = FALSE, size = 3) +
-  facet_wrap(~ kop2, ncol = 1, scales = 'free_y') +
-  scale_fill_manual(values = kleuren_trofie, guide = 'none') +
-  scale_x_discrete(labels = setNames(sprintf('%s\n(n = %d)', n_tr$trofie, n_tr$N), as.character(n_tr$trofie))) +
-  scale_y_continuous(labels = nl_num) +
-  labs(x = 'Voedselrijkdom veen (25–50 cm)', y = 'Redoxpotentiaal bij pH 7 (mV)',
-       caption = paste0('Per sloot de meting uit de analyseselectie; sloten met een gemeten veentype\n',
-                        '(n op de as: sloten met slib- of watermeting). Paneelkop: Kruskal-Wallis tussen\n',
-                        'arm, midden en rijk. Sterren boven midden en rijk: Wilcoxon t.o.v. arm, Holm-\n',
-                        'gecorrigeerd (*** p < 0,001, ** p < 0,01, * p < 0,05, n.s. niet significant).')) +
-  theme_NMI(base_size = 10) + hulplijnen_nmi() +
-  theme(strip.text = element_text(face = 'bold', size = 9),
-        plot.caption = element_text(hjust = 0, size = 8), plot.caption.position = 'plot')
-controleer_aantallen(unique(rxl[, .(SlootID, Gebiedsnaam)]), script_naam, 'redox_trofie.png',
-                     subset_reden = 'sloten met typering en redoxmeting')
-bewaar_figuur(p_rx_tr, paste0(out_dir, 'redox_trofie.png'), width = 14, height = 16)
+# Figuur redox_trofie.png vervallen (niet in het eindrapport; 3 dec 2026); toetsen en tabel blijven.

@@ -694,20 +694,30 @@ voorspel_slib_midden <- function(slib50, waterbreedte, regio = NA, waarschuw = T
 }
 
 ## Hulplijnen bij theme_NMI() ---------------------------------------------------
-#' Horizontale hulplijnen bovenop theme_NMI()
+#' Hulplijnen bovenop theme_NMI()
 #'
 #' `theme_NMI()` heeft geen rasterlijnen. Voor VeeST-figuren waarin waarden
 #' afgelezen moeten worden (boxplots, grenswaarden) zetten we lichte
-#' horizontale hulplijnen aan. Dit wijkt bewust af van de NMI-huisstijl.
+#' hulplijnen aan vanaf de waarde-as. Dit wijkt bewust af van de NMI-huisstijl.
 #'
 #' @param log_as TRUE voor een log-as: dan ook lichte tussenlijnen.
+#' @param as Waarde-as waarvan de lijnen uitgaan: "y" (staande figuur, lijnen
+#'   horizontaal), "x" (liggende figuur, bijv. gebieden op de y-as, lijnen
+#'   verticaal) of "xy" (spreidingsdiagram, beide richtingen).
 #' @return Een `ggplot2::theme()`-object om met `+` toe te voegen na
 #'   `theme_NMI()`.
 #' @examples
 #' # ggplot(d, aes(x, y)) + geom_boxplot() + theme_NMI() + hulplijnen_nmi()
-hulplijnen_nmi <- function(log_as = FALSE) {
+#' # ggplot(d, aes(waarde, gebied)) + geom_boxplot() + theme_NMI() + hulplijnen_nmi(as = "x")
+hulplijnen_nmi <- function(log_as = FALSE, as = c("y", "x", "xy")) {
+  as <- match.arg(as)
+  hoofd <- ggplot2::element_line(colour = "grey85", linewidth = 0.3)
+  tussen <- if (log_as) ggplot2::element_line(colour = "grey93", linewidth = 0.2) else ggplot2::element_blank()
+  leeg <- ggplot2::element_blank()
   ggplot2::theme(
-    panel.grid.major.y = ggplot2::element_line(colour = "grey85", linewidth = 0.3),
-    panel.grid.minor.y = if (log_as) ggplot2::element_line(colour = "grey93", linewidth = 0.2) else ggplot2::element_blank()
+    panel.grid.major.y = if (grepl("y", as)) hoofd else leeg,
+    panel.grid.minor.y = if (grepl("y", as)) tussen else leeg,
+    panel.grid.major.x = if (grepl("x", as)) hoofd else leeg,
+    panel.grid.minor.x = if (grepl("x", as)) tussen else leeg
   )
 }
