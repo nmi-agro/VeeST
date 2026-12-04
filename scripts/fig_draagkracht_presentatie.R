@@ -2,10 +2,12 @@
 # C/N-klasse van het veen, op de ruwe penetrometermetingen (per cm).
 #
 # Drie figuren (groot lettertype, geen oost/west, geen toetsen):
-#  1. draagkracht_cn_oever_presentatie.png   oever, grijze ruwe metingen + lijn per klasse
-#  2. draagkracht_cn_perceel_presentatie.png perceel, idem
+#  1. draagkracht_cn_oever_presentatie.png   oever, grijze ruwe metingen + één lijn
+#     (gemiddelde van alle sloten), x-as tot 0,6 MPa
+#  2. draagkracht_cn_perceel_presentatie.png perceel, idem (x-as tot P98)
 #  3. draagkracht_cn_oever_perceel_presentatie.png oever en perceel als twee facets
-#     (lijnen, zonder ruwe metingen), y-as circa twee keer zo lang als de x-as
+#     met een lijn per C/N-klasse (zonder ruwe metingen), eigen x-as per facet
+#     (oever tot 0,6 MPa), y-as circa twee keer zo lang als de x-as
 # In alle drie: lichtblauwe band = drooglegging P10-P90 van de sloten in de figuur.
 #
 # Data:
@@ -57,26 +59,39 @@ message('ruwe metingen: ', nrow(dk), ' | sloten: ', uniqueN(dk$SlootID), ' | per
 # Per sloot en cm het gemiddelde over de trajecten, daarna per klasse
 per_sloot <- dk[, .(weerstand = mean(indringingsweerstand)), by = .(SlootID, sectie, cn_klasse, Diept)]
 gem <- per_sloot[, .(gem = mean(weerstand), n = .N), by = .(sectie, cn_klasse, Diept)][n >= 5]
+gem_alle <- per_sloot[, .(gem = mean(weerstand), n = .N), by = .(sectie, Diept)][n >= 5]  # alle sloten samen
 x_max <- as.numeric(quantile(dk$indringingsweerstand, 0.98))
 
 n_sloten <- function(d) uniqueN(d$SlootID)
 f1 <- function(x) format(round(x, 1), decimal.mark = ',', nsmall = 1)
-caption_basis <- function(d) sprintf(paste0(
+caption_cn <- function(d) sprintf(paste0(
   'C/N-klasse van het veen (laag 25–50 cm, C/N = TOC / N-totaal) in drie even grote\n',
   'klassen: laag bij C/N ≤ %s, hoog bij C/N > %s. %d sloten, per sloot de meting uit de\n',
   'analyseselectie; lijnen = gemiddelde per klasse (n ≥ 5 sloten); lichtblauw = drooglegging P10–P90.'),
   f1(grenzen[1]), f1(grenzen[2]), n_sloten(d))
+caption_alle <- function(d, x_lim) sprintf(paste0(
+  '%d sloten, per sloot de meting uit de analyseselectie; grijze punten = alle metingen per cm%s;\n',
+  'lijn = gemiddelde van alle sloten (per sloot eerst gemiddeld over de trajecten);\n',
+  'lichtblauw = drooglegging P10–P90.'),
+  n_sloten(d), if (x_lim < x_max) sprintf('\n(%d%% van de metingen > %s MPa valt buiten beeld)', round(100 * mean(d$indringingsweerstand > x_lim)), f1(x_lim)) else '')
+x_as <- c(oever = 0.6, perceel = x_max)  # x-as per sectie: oever ingezoomd, perceel tot P98
 
 ## 2) figuren ----------------------------------------------------------------
-#' Draagkracht over diepte per C/N-klasse
+#' Draagkracht over diepte: lijn per C/N-klasse of één lijn voor alle sloten
 #'
-#' @param secties Secties in de figuur ('oever', 'perceel' of beide).
+#' @param secties Secties in de figuur ('oever', 'perceel' of beide); bij beide
+#'   twee facets met elk een eigen x-as (`x_as`).
 #' @param punten TRUE: ruwe metingen als grijze punten op de achtergrond.
+#' @param per_klasse TRUE: lijn per C/N-klasse; FALSE: één lijn (alle sloten).
 #' @param base_size Basislettergrootte (groot voor presentaties).
 #' @return ggplot
-figuur_cn <- function(secties, punten = TRUE, base_size = 20) {
+figuur_cn <- function(secties, punten = TRUE, per_klasse = TRUE, base_size = 20) {
   d <- dk[sectie %in% secties]
-  g <- gem[sectie %in% secties]
+  samen <- length(secties) > 1
+  # label kritieke draagkracht: rechts van de lijn, of links als de x-as kort is
+  lab_rood <- data.table(sectie = factor(secties, levels(dk$sectie)), x_lim = x_as[secties])
+  lab_rood[, `:=`(x = fifelse(x_lim < 1.5, kritieke_draagkracht - 0.02, kritieke_draagkracht + 0.02), hjust = fifelse(x_lim < 1.5, 1, 0),
+                  label = if (samen || x_as[secties[1]] < 1.5) 'kritieke draagkracht\n(0,5 MPa)' else 'kritieke draagkracht (0,5 MPa)')]
   p <- ggplot() +
     geom_rect(data = drglg_band, aes(xmin = -Inf, xmax = Inf, ymin = p10, ymax = p90), fill = 'lightblue', alpha = 0.35)
   if (punten) {
@@ -84,35 +99,42 @@ figuur_cn <- function(secties, punten = TRUE, base_size = 20) {
                         position = position_jitter(width = 0, height = 0.4, seed = 1))
   }
   p <- p + geom_vline(xintercept = kritieke_draagkracht, colour = 'red', linewidth = 1.3) +
-    # label in de lege strook onder 80 cm, rechts van de lijn
-    annotate('label', x = kritieke_draagkracht + 0.02, y = 86,
-             label = if (length(secties) > 1) 'kritieke draagkracht\n(0,5 MPa)' else 'kritieke draagkracht (0,5 MPa)',
-             colour = 'red', size = base_size / 3.4, hjust = 0, vjust = 0.5, linewidth = 0, fill = 'white', fontface = 'bold', lineheight = 0.85)
-  p <- p + geom_path(data = g, aes(x = gem, y = Diept, colour = cn_klasse), linewidth = 1.8)
-  if (length(secties) > 1) {
-    p <- p + facet_wrap(~ sectie, labeller = labeller(sectie = c(oever = 'Oever', perceel = 'Perceel')))
+    geom_label(data = lab_rood, aes(x = x, y = 86, label = label, hjust = hjust), colour = 'red', size = base_size / 3.4, vjust = 0.5,
+               linewidth = 0, fill = 'white', fontface = 'bold', lineheight = 0.85)
+  if (per_klasse) {
+    p <- p + geom_path(data = gem[sectie %in% secties], aes(x = gem, y = Diept, colour = cn_klasse), linewidth = 1.8) +
+      scale_colour_manual(values = kleuren_cn, labels = lab_cn, name = 'C/N-klasse veen (laag = sterker veraard)',
+                          guide = guide_legend(order = 1, override.aes = list(linewidth = 2)))
+  } else {
+    p <- p + geom_path(data = gem_alle[sectie %in% secties], aes(x = gem, y = Diept, colour = 'gemiddelde van alle sloten'), linewidth = 2) +
+      scale_colour_manual(values = c('gemiddelde van alle sloten' = nmi[['nmi_dgreen']]), name = NULL,
+                          guide = guide_legend(override.aes = list(linewidth = 2)))
   }
+  # x-as per sectie: bij twee facets via geom_blank en scales = 'free_x'
+  p <- p + geom_blank(data = data.table(sectie = factor(secties, levels(dk$sectie)), x = x_as[secties]), aes(x = x, y = 0)) +
+    geom_blank(data = data.table(sectie = factor(secties, levels(dk$sectie)), x = 0), aes(x = x, y = 0))
+  if (samen) p <- p + facet_wrap(~ sectie, scales = 'free_x', labeller = labeller(sectie = c(oever = 'Oever', perceel = 'Perceel')))
+  x_lim <- x_as[secties[1]]
   p +
-    scale_colour_manual(values = kleuren_cn, labels = lab_cn, name = 'C/N-klasse veen (laag = sterker veraard)',
-                        guide = guide_legend(order = 1, override.aes = list(linewidth = 2))) +
-    scale_y_reverse(name = 'Diepte (cm)', breaks = seq(0, 80, 20), limits = c(if (length(secties) > 1) 93 else 90, 0), expand = expansion(mult = c(0, 0.03))) +
-    scale_x_continuous(name = 'Indringingsweerstand (MPa)', labels = nl_num, breaks = seq(0, 10, 1)) +
-    coord_cartesian(xlim = c(0, x_max)) +
-    labs(title = if (length(secties) > 1) 'Draagkracht oever en perceel' else paste0('Draagkracht ', secties),
-         caption = caption_basis(d)) +
+    scale_y_reverse(name = 'Diepte (cm)', breaks = seq(0, 80, 20), limits = c(if (samen) 93 else 90, 0), expand = expansion(mult = c(0, 0.03))) +
+    scale_x_continuous(name = 'Indringingsweerstand (MPa)', labels = nl_num, breaks = if (samen || x_lim <= 1) seq(0, 10, 0.2) else seq(0, 10, 1),
+                       expand = expansion(mult = c(0, 0.02)), oob = scales::oob_keep) +
+    (if (samen) coord_cartesian() else coord_cartesian(xlim = c(0, x_lim))) +
+    labs(title = if (samen) 'Draagkracht oever en perceel' else paste0('Draagkracht ', secties),
+         caption = if (per_klasse) caption_cn(d) else caption_alle(d, x_lim)) +
     theme_NMI(base_size = base_size) + hulplijnen_nmi(as = 'xy') +
-    (if (length(secties) > 1) theme(strip.text = element_text(face = 'bold', size = base_size), panel.spacing.x = unit(0.8, 'cm')) else theme()) +
+    (if (samen) theme(strip.text = element_text(face = 'bold', size = base_size), panel.spacing.x = unit(0.8, 'cm')) else theme()) +
     theme(legend.position = 'bottom', legend.box = 'vertical', legend.spacing.y = unit(0, 'cm'), legend.title.position = 'top',
           legend.key.width = unit(1.4, 'cm'),
           legend.title = element_text(size = base_size * 0.85), legend.text = element_text(size = base_size * 0.85),
-          plot.caption = element_text(size = base_size * if (length(secties) > 1) 0.38 else 0.45, hjust = 0, lineheight = 1.05),
+          plot.caption = element_text(size = base_size * if (samen) 0.38 else 0.45, hjust = 0, lineheight = 1.05),
           plot.title = element_text(size = base_size * 1.15),
           panel.grid.minor = element_blank(),
           panel.border = element_rect(colour = 'grey60', fill = NA))
 }
 
-p_oever <- figuur_cn('oever')
-p_perceel <- figuur_cn('perceel')
+p_oever <- figuur_cn('oever', per_klasse = FALSE)
+p_perceel <- figuur_cn('perceel', per_klasse = FALSE)
 p_samen <- figuur_cn(c('oever', 'perceel'), punten = FALSE) + theme(aspect.ratio = 2)
 
 controleer_aantallen(dk, script_naam, 'draagkracht_cn_presentatie (oever/perceel/samen)',
