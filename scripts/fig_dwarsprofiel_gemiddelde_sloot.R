@@ -265,7 +265,8 @@ for (id in commandArgs(trailingOnly = TRUE)) {
     message(sprintf('Profiel %s %d (ID %s)', id, pj$jaar[j], pj$ID[j]))
     rang <- kand[SlootID == id, rang_5]
     bijschrift <- if (length(rang)) {
-      sprintf('Sloot uit de WP1-selectie (%d sloten): nummer %d in de rangorde van meest gemiddelde sloot (waterbreedte, waterdiepte, slibdikte, doorzicht, onderholling).', nrow(sel), rang)
+      sprintf('Sloot uit de WP1-selectie (%d sloten): nummer %d in de rangorde van meest gemiddelde sloot
+(waterbreedte, waterdiepte, slibdikte, doorzicht, onderholling).', nrow(sel), rang)
     } else if (id %in% sel$SlootID) {
       sprintf('Sloot uit de WP1-selectie (%d sloten), zonder rang in de vergelijking (een van de vijf maten ontbreekt).', nrow(sel))
     } else {
