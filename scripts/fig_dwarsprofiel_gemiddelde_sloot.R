@@ -59,7 +59,7 @@ uitloop <- 3.0    # m voorbij de waterlijn waarover het profiel getekend wordt (
 hoogte_onderholling <- 0.30  # m; de hoogte van de holte is niet gemeten, alleen de diepte (holleoever, cm); getekend als halve ellips
 # Oever waarop de onderholling getekend wordt als die niet bij de oever van de SlootID
 # hoort (1 = rechteroever in de figuur, -1 = linkeroever); veldwaarneming.
-zijde_onderholling <- c(GZ_2_R_Z = 1)
+zijde_onderholling <- c(GZ_2_R_Z = -1)
 
 ## 1) data -------------------------------------------------------------------
 e <- new.env()
@@ -224,6 +224,13 @@ fwrite(kengetallen, paste0('output/', sub('\\.png$', '', bestand), '.csv'), sep 
 kleuren_profiel <- c(water = nmi[['nmi_turkois']], slib = nmi[['nmi_brown']], `vaste bodem` = nmi[['nmi_lgreen']])
 # hoogte ten opzichte van het waterpeil, zodat de as als diepte leest
 p[, `:=`(y_top = z_top - wl_z, y_vast = z_vast - wl_z)]
+# bij een onderholling loopt de sliblaag aan de kant door tot de onderkant van de holte:
+# extra punt net naast de waterlijn met de onderkant van het slib op -hoogte_onderholling
+for (zj in oh$zijde) {
+  iw <- which(p$waterlijn); iw <- if (zj < 0) iw[which.min(p$x[iw])] else iw[which.max(p$x[iw])]
+  extra <- copy(p[iw])[, `:=`(x = x - zj * 1e-4, y_vast = -hoogte_onderholling, gepeild = FALSE)]
+  p <- rbind(p, extra)[order(x)]
+}
 y_min <- min(p$y_vast, na.rm = TRUE) - 0.1
 # waterpunten tussen de twee waterlijnen (een enkel waterpunt ligt net buiten de waterlijn)
 wtr <- p[sectie == 'water' & x >= 0 & x <= watbte]
@@ -247,7 +254,7 @@ oh[, `:=`(x_kant = x_kant - x_mid, x0 = x0 - x_mid, x1 = x1 - x_mid)]
 # halfronde holte: halve ellips, diepte h (horizontaal) en hoogte hoogte_onderholling, net onder de waterlijn
 oh_vorm <- oh[, {
   t <- seq(-pi / 2, pi / 2, length.out = 40)
-  .(x = x_kant + zijde * h / 100 * cos(t), y = -hoogte_onderholling / 2 + hoogte_onderholling / 2 * sin(t))
+  .(x = x_kant - zijde * 0.02 + zijde * (h / 100 + 0.02) * cos(t), y = -hoogte_onderholling / 2 + hoogte_onderholling / 2 * sin(t))
 }, by = zijde]
 # maatlijnen op de oever van de sloot (z_ins): afstand waterlijn-insteek (horizontaal) en drooglegging (verticaal)
 x_wl <- z_ins * x_mid  # waterlijn van die oever
