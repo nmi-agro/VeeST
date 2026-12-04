@@ -80,13 +80,18 @@ basis_per_sloot <- function(kolommen) {
 #'
 #' @param sel named list per parameter: list(stam = kolomnaam zonder
 #'   laagsuffix, label = kolomkop, vormen = deelset van c('dm', 'min', 'os')
-#'   of 'gem', lagen = laagcodes (standaard slib en oever), ref = waarden voor
+#'   of 'gem', lagen = laagcodes (standaard slib en oever), zoom = TRUE voor een
+#'   lineaire as ingezoomd op P1–P99 (boxplot op alle waarden), ref = waarden voor
 #'   referentielijnen (optioneel), bron = optioneel named list van
 #'   meetmethoden, elk list(stam, lagen), die samen in één paneel komen,
 #'   gescheiden door een verticale lijn; de naam van de methode komt onder de
 #'   laag op de x-as).
 #' @param bestand bestandsnaam (zonder pad) van de png.
-plot_verdunning <- function(sel, bestand) {
+#' @param verhouding TRUE: extra rij met de verhouding slib / oeverlaag (0-25 en
+#'   25-50 cm) per sloot, op de vorm van de eerste rij, met een lijn op 1 en per
+#'   regio het aandeel sloten waar het slib het meest op de toplaag lijkt
+#'   (kleinste |ln(slib / oeverlaag)|).
+plot_verdunning <- function(sel, bestand, verhouding = FALSE) {
   lagen_van <- function(s) if (is.null(s$lagen)) c('SB', 'OR_25', 'OR_50') else s$lagen
   # per parameter de meetmethoden: list(methode = list(stam, lagen)); zonder
   # `bron` één methode zonder naam
@@ -107,7 +112,7 @@ plot_verdunning <- function(sel, bestand) {
         if (!kol %in% names(d)) { message('  ontbreekt: ', kol); return(NULL) }
         x <- d[[kol]]; os <- if (l %in% names(os_cols)) d[[os_cols[[l]]]] / 100 else NA_real_
         rbindlist(lapply(s$vormen, function(v) {
-          w <- switch(v, dm = x, gem = x, min = x / (1 - os), os = x / os)
+          w <- switch(v, dm = x, gem = x, min = fifelse(os > 0.9, NA_real_, x / (1 - os)), os = x / os)
           data.table(par = nm, laag = laag_label(l, methode), groep = i, regio = d$regio, SlootID = d$SlootID, vorm = v, waarde = w)
         }))
       }))
@@ -127,10 +132,12 @@ plot_verdunning <- function(sel, bestand) {
     dd <- long[par == pp & vorm == vv]
     if (nrow(dd) == 0L) return(plot_spacer())
     s <- sel[[pp]]
-    log_as <- all(dd$waarde > 0) && max(dd$waarde) / min(dd$waarde) > 30
+    zoom <- isTRUE(s$zoom)
+    log_as <- !zoom && all(dd$waarde > 0) && max(dd$waarde) / min(dd$waarde) > 30
+    q_zoom <- quantile(dd$waarde, c(0.01, 0.99))
     dd[, kop := s$label][, rij := vorm_lab[[vv]]]
     tt <- tst[par == pp & vorm == vv][, `:=`(kop = s$label, rij = vorm_lab[[vv]])]
-    if (log_as) tt[, y := y * 1.25] else tt[, y := y + 0.04 * diff(range(dd$waarde))]
+    if (log_as) tt[, y := y * 1.25] else if (zoom) tt[, y := q_zoom[2] + 0.04 * diff(q_zoom)] else tt[, y := y + 0.04 * diff(range(dd$waarde))]
     g <- ggplot(dd, aes(x = laag, y = waarde, fill = regio))
     # scheidingslijn tussen meetmethoden in hetzelfde paneel
     if (uniqueN(dd$groep) > 1L) {
@@ -154,8 +161,9 @@ plot_verdunning <- function(sel, bestand) {
       g + scale_y_log10(labels = nl_num, breaks = scales::breaks_log(6), expand = expansion(mult = c(0.05, 0.12))) +
         expand_limits(y = lim) + annotation_logticks(sides = 'l', linewidth = 0.2, short = unit(0.05, 'cm'), mid = unit(0.08, 'cm'), long = unit(0.12, 'cm'))
     } else {
-      g + scale_y_continuous(labels = nl_num, breaks = scales::breaks_extended(6), expand = expansion(mult = c(0.05, 0.12))) +
+      g <- g + scale_y_continuous(labels = nl_num, breaks = scales::breaks_extended(6), expand = expansion(mult = c(0.05, 0.12))) +
         expand_limits(y = lim)
+      if (zoom) g + coord_cartesian(ylim = c(q_zoom[1] - 0.03 * diff(q_zoom), q_zoom[2] + 0.1 * diff(q_zoom))) else g
     }
   }
   bestaat <- function(pp, vv) nrow(long[par == pp & vorm == vv]) > 0L
@@ -166,6 +174,44 @@ plot_verdunning <- function(sel, bestand) {
     links <- !any(vapply(pars[seq_len(j - 1)], function(q) bestaat(q, vv), logical(1)))
     cellen[[length(cellen) + 1L]] <- cel(pp, vv, top, links)
   }
+  # Extra rij: verhouding slib / oeverlaag per sloot (zelfde vorm als de eerste rij)
+  aandeel_txt <- NULL
+  if (verhouding) {
+    vv <- vormen[1]
+    w <- dcast(long[vorm == vv & laag %in% unname(lagen[c('SB', 'OR_25', 'OR_50')])], par + SlootID + regio ~ laag, value.var = 'waarde')
+    setnames(w, unname(lagen[c('SB', 'OR_25', 'OR_50')]), c('slib', 'o25', 'o50'))
+    w[, `:=`(r25 = slib / o25, r50 = slib / o50)]
+    verh <- melt(w, id.vars = c('par', 'SlootID', 'regio'), measure.vars = c('r25', 'r50'), variable.name = 'laag', value.name = 'waarde')[is.finite(waarde) & waarde > 0]
+    verh[, laag := factor(laag, c('r25', 'r50'), c('slib /\n0–25 cm', 'slib /\n25–50 cm'))]
+    # aandeel sloten waar het slib het meest op de toplaag lijkt (beide verhoudingen bekend)
+    aandeel <- w[is.finite(r25) & is.finite(r50) & r25 > 0 & r50 > 0,
+                 .(n = .N, top = mean(abs(log(r25)) < abs(log(r50))), p = binom.test(sum(abs(log(r25)) < abs(log(r50))), .N)$p.value), by = .(par, regio)]
+    aandeel[, lab := sprintf('%s: %d%% toplaag%s', regio, round(100 * top), fifelse(p < 0.05, '*', ''))]
+    aandeel_txt <- aandeel[, .(txt = paste(lab, collapse = '\n')), by = par]
+    cel_verh <- function(pp, links) {
+      dd <- verh[par == pp]
+      if (nrow(dd) == 0L) return(plot_spacer())
+      s <- sel[[pp]]
+      dd[, kop := s$label]
+      tt <- aandeel_txt[par == pp][, kop := s$label]
+      q_v <- quantile(dd$waarde, c(0.01, 0.99)); y_top <- max(q_v[2], 1) * 2.2
+      g <- ggplot(dd, aes(x = laag, y = waarde, fill = regio)) +
+        geom_hline(yintercept = 1, colour = palette_nmi()[['nmi_dgrey']], linetype = 'dashed', linewidth = 0.4) +
+        geom_boxplot(outlier.size = 0.5, outlier.alpha = 0.4, width = 0.7) +
+        geom_text(data = tt, aes(x = 1.5, y = y_top, label = txt), inherit.aes = FALSE, size = 2.3, vjust = 1, lineheight = 0.9) +
+        facet_wrap(~ kop) +
+        scale_fill_manual(values = kleuren_regio, name = NULL, labels = legenda, drop = FALSE) +
+        scale_y_log10(labels = nl_num, breaks = scales::breaks_log(6), expand = expansion(mult = c(0.05, 0.05))) +
+        coord_cartesian(ylim = c(min(q_v[1], 1) / 1.15, y_top * 1.1)) +
+        annotation_logticks(sides = 'l', linewidth = 0.2, short = unit(0.05, 'cm'), mid = unit(0.08, 'cm'), long = unit(0.12, 'cm')) +
+        labs(x = NULL, y = if (links) 'verhouding slib / oeverlaag' else NULL) +
+        theme_NMI(base_size = 9) + hulplijnen_nmi(TRUE) +
+        theme(strip.text.x = element_blank(), strip.background.x = element_blank(), axis.text.x = element_text(size = 7),
+              axis.title.y = element_text(size = 8, face = 'bold'), legend.position = 'top')
+      g
+    }
+    for (j in seq_along(pars)) cellen[[length(cellen) + 1L]] <- cel_verh(pars[j], j == 1L)
+  }
   ref_txt <- unique(unlist(lapply(sel, function(s) if (!is.null(s$ref)) s$label)))
   # paneelbreedte naar het aantal lagen op de x-as (minimaal 3, ruimte voor de kop)
   breedtes <- pmax(long[, .(n = uniqueN(laag)), by = par][match(pars, par), n], 3)
@@ -173,12 +219,16 @@ plot_verdunning <- function(sel, bestand) {
     plot_annotation(
       caption = paste0('Per sloot de meting uit de analyseselectie. Elk paneel heeft een eigen y-as; bij een groot bereik een log-as.',
                        '\nWilcoxon west tegen noordoost per laag: *** p < 0,001, ** p < 0,01, * p < 0,05, n.s. niet significant.',
-                       if (length(ref_txt)) '\nGrijze stippellijnen: Fe/P = 1 en 3 mol/mol, Fe/S = 1 mol/mol (referentie).' else ''),
+                       if (length(ref_txt)) '\nGrijze stippellijnen: Fe/P = 1 en 3 mol/mol, Fe/S = 1 mol/mol (referentie).' else '',
+                       if (verhouding) paste0('\nOnderste rij: verhouding slib / oeverlaag per sloot (lijn = 1, gelijke samenstelling). Tekst: aandeel sloten waarvan het slib',
+                                              '\nhet meest op de toplaag (0–25 cm) lijkt (kleinste |ln(slib / oeverlaag)|); * = afwijkend van 50% (binomiale toets, p < 0,05).',
+                                              '\nPer kg minerale delen: waarde / (1 – OS); OS slib = gloeiverlies, OS oever = TOC x 1,72; monsters met OS > 90% weggelaten.',
+                                              '\nAssen ingezoomd op 1–99% van de waarden (boxplots op alle waarden).') else ''),
       theme = theme(plot.caption = element_text(hjust = 0, size = 8))) &
     theme(legend.position = 'top')
   controleer_aantallen(d, 'scripts/fig_fingerprint_verdunning.R', bestand,
                        subset_reden = 'per element alleen sloten met meting; aantallen per laag kunnen lager zijn')
-  bewaar_figuur(p, paste0(out_dir, bestand), width = 3 + 1.4 * sum(breedtes), height = 4 + 5 * length(vormen))
+  bewaar_figuur(p, paste0(out_dir, bestand), width = 3 + 1.4 * sum(breedtes), height = 4 + 5 * (length(vormen) + verhouding))
   invisible(p)
 }
 
@@ -189,7 +239,8 @@ xrf <- function(kol, eenheid = 'g/kg', label = kol, vormen = c('dm', 'min')) {
 }
 alle3 <- c('dm', 'min', 'os')
 
-# Alleen verdunning_fe_p_fe_s.png (E.22) en fe_p_s_totaal.png (E.7) staan in het eindrapport; de figuren
+# verdunning_fe_p_fe_s.png (E.22), fe_p_s_totaal.png (E.7) en minerale_delen_per_kg_mineraal.png (E.6, apart
+# hieronder) staan in het eindrapport; de figuren
 # verdunning_minerale_delen, _ca_mg_fe_s, _metalen, _fosfor en _stikstof zijn
 # vervallen (3 dec 2026).
 selecties <- list(
@@ -215,3 +266,11 @@ for (nm in names(selecties)) {
   message('== ', nm)
   plot_verdunning(selecties[[nm]], paste0(nm, '.png'))
 }
+
+# Lithogene elementen per kg minerale delen (E.6), met de verhouding slib / oeverlaag
+# eronder: op welke oeverlaag lijkt het slib het meest? (4 dec 2026; voorheen in fig_fe_p_s_oever_slib.R)
+message('== minerale_delen_per_kg_mineraal')
+zoom_min <- function(...) c(xrf(..., vormen = 'min'), zoom = TRUE)
+plot_verdunning(list(Si = zoom_min('SiO2', label = 'Si'), Al = zoom_min('Al2O3', label = 'Al'), Ti = zoom_min('TiO2', label = 'Ti'),
+                     Ga = zoom_min('Ga', 'mg/kg'), Mg = zoom_min('MgO', label = 'Mg')),
+                'minerale_delen_per_kg_mineraal.png', verhouding = TRUE)

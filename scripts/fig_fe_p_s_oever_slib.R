@@ -1,23 +1,13 @@
-# IJzer, fosfor en zwavel in slib, oever en poriewater: slib tegen oever, west
-# tegen noordoost. Voor de bijlage over herkomst en samenstelling van het slib
-# en om de lage Fe/P in het poriewater (west) te verklaren.
+# IJzer, fosfor en zwavel in slib, oever en poriewater: tabellen voor de
+# bijlage over herkomst en samenstelling van het slib en om de lage Fe/P in het
+# poriewater (west) te verklaren.
 #
-# Figuren (map fingerprints):
-# - minerale_delen_per_kg_mineraal.png: Si, Al, Ti, Ga, Mg per kg minerale delen.
-# (fe_p_s_oever_slib.png vervallen en fe_p_s_totaal.png verhuisd naar fig_fingerprint_verdunning.R, 4 dec 2026.)
-#
-# Opzet figuren met lagen (slib, oever 0-25, oever 25-50 cm):
-# - Eén rij per parameter met een eigen y-as; west en noordoost als aparte
-#   facets met dezelfde y-as.
-# - Oever tegen slib: gepaarde Wilcoxon binnen de sloot (alleen sloten met
-#   beide metingen), per regio en oeverlaag; sterren boven de oeverbox.
-# - West tegen noordoost: Wilcoxon per laag; resultaat onder de laagnaam.
-# - Holm-correctie per figuur en toetsfamilie (gepaard / regio).
-# Poriewater is alleen in het slib gemeten: daar alleen west tegen noordoost.
-#
-# Referentielijnen (grijs gestippeld): Fe/P = 1 en 3 mol/mol (grenzen voor
-# P-nalevering uit poriewater) en Fe/S = 1 mol/mol (Fe en S 1:1 zoals in FeS;
-# referentie, geen norm).
+# Sinds 4 dec 2026 maakt dit script geen figuren meer; de figuren
+# fe_p_s_totaal.png, minerale_delen_per_kg_mineraal.png en verdunning_fe_p_fe_s.png
+# komen uit scripts/fig_fingerprint_verdunning.R (fe_p_s_oever_slib.png is vervallen).
+# Hier blijven: de Spearman-correlaties met Fe/P in het poriewater
+# (output/feP_poriewater_correlaties.csv) en de toets op welke oeverlaag het slib
+# het meest lijkt (output/slib_lijkt_op_oeverlaag.csv).
 #
 # XRF-kolommen heten naar het oxide maar bevatten het totaal van het element
 # (g Fe/kg, g S/kg). Fe/S wordt hier herberekend met Fe 55,85 en S 32,06 g/mol
@@ -74,133 +64,9 @@ nl_num <- function(x) ifelse(is.na(x), NA_character_, vapply(x, function(v) {
   formatC(signif(v, 3), format = 'fg', digits = 3, big.mark = '.', decimal.mark = ',')
 }, character(1)))
 
-#' Lange tabel (par, laag, SlootID, regio, waarde) voor een lijst parameters
-#'
-#' @param params named list per parameter: list(stam = kolomnaam zonder
-#'   laagsuffix, lagen = laagcodes, label = astitel, ref = referentielijnen).
-maak_long <- function(params) {
-  rbindlist(lapply(names(params), function(nm) {
-    s <- params[[nm]]
-    rbindlist(lapply(s$lagen, function(l) {
-      stam <- if (length(s$stam) > 1) s$stam[[l]] else s$stam  # stam per laag mogelijk
-      abio[, .(par = nm, laag = l, SlootID, Gebiedsnaam, regio, waarde = num(get(paste0(stam, '_', l))))]
-    }))
-  }))[is.finite(waarde)]
-}
-
-#' Gepaarde toets oever tegen slib en toets west tegen noordoost per laag
-toets_lagen <- function(long) {
-  breed <- dcast(long[laag %in% drie], par + SlootID + regio ~ laag, value.var = 'waarde')
-  oever <- intersect(c('OR_25', 'OR_50'), names(breed))
-  gepaard <- if (length(oever) && 'SB' %in% names(breed)) rbindlist(lapply(oever, function(l) {
-    breed[!is.na(SB) & !is.na(get(l)), {
-      x <- get(l); dif <- x - SB
-      .(toets = 'oever - slib (gepaard)', laag = l, n = .N, med_slib = median(SB), med_oever = median(x),
-        med_verschil = median(dif), aandeel_oever_hoger = mean(dif > 0),
-        p = if (.N >= 5) suppressWarnings(wilcox.test(x, SB, paired = TRUE))$p.value else NA_real_)
-    }, by = .(par, regio)]
-  })) else data.table()
-  regio_t <- long[, .(toets = 'noordoost - west', n = .N,
-                      med_west = median(waarde[regio == 'West']), med_noordoost = median(waarde[regio == 'Noordoost']),
-                      p = suppressWarnings(wilcox.test(waarde ~ regio))$p.value), by = .(par, laag)]
-  regio_t[, med_verschil := med_noordoost - med_west]
-  if (nrow(gepaard)) gepaard[, `:=`(p_holm = p.adjust(p, 'holm'))][, sig := sterren(p_holm)]
-  regio_t[, p_holm := p.adjust(p, 'holm')][, sig := sterren(p_holm)]
-  list(gepaard = gepaard, regio = regio_t)
-}
-
-#' y-schaal: log-as als alle waarden positief zijn en > factor 30 uiteenlopen;
-#' met `zoom` (c(min, max)) een lineaire as die op dat bereik is ingezoomd
-#' (boxplotstatistiek blijft op alle waarden gebaseerd).
-y_schaal <- function(g, waarden, ref, zoom = NULL) {
-  log_as <- is.null(zoom) && all(waarden > 0) && max(waarden) / min(waarden) > 30
-  lim <- if (!is.null(ref)) range(c(waarden, ref)) else NULL
-  g <- g + theme_NMI(base_size = 9) + hulplijnen_nmi(log_as) + expand_limits(y = lim)
-  if (!is.null(zoom)) {
-    g + scale_y_continuous(labels = nl_num, breaks = scales::breaks_extended(5)) + coord_cartesian(ylim = zoom)
-  } else if (log_as) {
-    g + scale_y_log10(labels = nl_num, breaks = scales::breaks_log(6), expand = expansion(mult = c(0.05, 0.12))) +
-      annotation_logticks(sides = 'l', linewidth = 0.2, short = unit(0.05, 'cm'), mid = unit(0.08, 'cm'), long = unit(0.12, 'cm'))
-  } else {
-    g + scale_y_continuous(labels = nl_num, breaks = scales::breaks_extended(6), expand = expansion(mult = c(0.05, 0.12)))
-  }
-}
-
-ref_lagen <- function(g, ref) {
-  if (is.null(ref)) return(g)
-  g + geom_hline(yintercept = ref, colour = ref_kleur, linetype = 'dashed', linewidth = 0.4) +
-    geom_text(data = data.frame(y = ref, lab = nl_num(ref)), aes(x = 0.45, y = y, label = lab),
-              inherit.aes = FALSE, hjust = 0, vjust = -0.4, size = 2.5, colour = ref_kleur)
-}
-
-caption_ref <- function(params) {
-  heeft <- vapply(params, function(s) !is.null(s$ref), logical(1))
-  if (!any(heeft)) return('')
-  '\nGrijze stippellijnen: Fe/P = 1 en 3 mol/mol (grenzen voor P-nalevering uit poriewater); Fe/S = 1 mol/mol (referentie).'
-}
-
-#' Figuur met lagen: één rij per parameter, west en noordoost als facets
-#'
-#' @param params zie maak_long().
-#' @param bestand bestandsnaam (zonder pad) van de png.
-#' @param extra extra regel(s) voor het onderschrift.
-#' @return Onzichtbaar de toetsresultaten (data.table).
-figuur_lagen <- function(params, bestand, extra = '', hoogte_rij = 6.7, zoom = FALSE) {
-  long <- maak_long(params)
-  tt <- toets_lagen(long)
-  rij <- function(nm) {
-    s <- params[[nm]]
-    dd <- long[par == nm][, laag := factor(laag, levels = s$lagen)]
-    log_as <- !zoom && all(dd$waarde > 0) && max(dd$waarde) / min(dd$waarde) > 30
-    # zoom: as op 1-99% van de waarden, sterren net boven dat bereik
-    zl <- if (zoom) unname(quantile(dd$waarde, c(0.01, 0.99))) else NULL
-    if (zoom) zl[2] <- zl[2] + 0.12 * diff(zl)
-    rt <- tt$regio[par == nm]
-    laaglab <- if (is.null(s$laaglabels)) lagen[s$lagen] else s$laaglabels[s$lagen]
-    xlab <- setNames(paste0(laaglab, '\nW–NO ', rt$sig[match(s$lagen, rt$laag)]), s$lagen)
-    g <- ref_lagen(ggplot(dd, aes(x = laag, y = waarde, fill = regio)), s$ref)
-    # optionele verticale scheiding tussen methoden (bijv. poriewater | CaCl2)
-    if (!is.null(s$scheiding)) g <- g + geom_vline(xintercept = s$scheiding, colour = 'grey60', linewidth = 0.3)
-    g <- g + geom_boxplot(outlier.size = 0.6, outlier.alpha = 0.4, width = 0.6)
-    if (nrow(tt$gepaard) && nm %in% tt$gepaard$par) {
-      gt <- tt$gepaard[par == nm, .(regio, laag = factor(laag, levels = s$lagen), sig)]
-      gt <- merge(gt, dd[, .(y = max(waarde)), by = .(regio, laag)], by = c('regio', 'laag'))
-      gt[, y := if (zoom) zl[2] - 0.05 * diff(zl) else if (log_as) y * 1.3 else y + 0.05 * diff(range(dd$waarde))]
-      g <- g + geom_text(data = gt, aes(x = laag, y = y, label = sig), inherit.aes = FALSE, size = 2.8)
-    }
-    g <- g + facet_wrap(~ regio, labeller = as_labeller(strip_lab)) +
-      scale_fill_manual(values = kleuren_regio, guide = 'none') +
-      scale_x_discrete(labels = xlab) + labs(x = NULL, y = s$label)
-    y_schaal(g, dd$waarde, s$ref, zoom = zl) +
-      theme(axis.title.y = element_text(size = 8, face = 'bold'), axis.text.x = element_text(size = 7.5))
-  }
-  p <- wrap_plots(lapply(names(params), rij), ncol = 1) +
-    plot_annotation(
-      caption = paste0(
-        'Per sloot de meting uit de analyseselectie; aantallen per laag kunnen lager zijn door ontbrekende metingen.',
-        '\nSterren boven de oever: verschil met het slib in dezelfde sloot (gepaarde Wilcoxon). Onder de laag (W–NO):',
-        '\nverschil west tegen noordoost (Wilcoxon). Holm-gecorrigeerd: *** p < 0,001, ** p < 0,01, * p < 0,05, n.s. niet significant.',
-        caption_ref(params), extra),
-      theme = theme(plot.caption = element_text(hjust = 0, size = 7.5)))
-  controleer_aantallen(abio, 'scripts/fig_fe_p_s_oever_slib.R', bestand)
-  bewaar_figuur(p, paste0(out_dir, bestand), width = 16, height = 2 + hoogte_rij * length(params))
-  invisible(rbind(tt$gepaard, tt$regio, fill = TRUE)[, figuur := bestand])
-}
-
-# Figuren ----------------------------------------------------------------------
-toetsen <- rbind(
-  # fe_p_s_oever_slib.png (Fe/S, Fe/P en P-AL per laag) vervallen op 4 dec 2026; Fe/P en P-AL
-  # staan nu in verdunning_fe_p_fe_s.png (scripts/fig_fingerprint_verdunning.R).
-  # fe_p_s_totaal.png staat sinds 4 dec 2026 in scripts/fig_fingerprint_verdunning.R (west en noordoost in één paneel).
-  figuur_lagen(setNames(lapply(names(mineraal), function(el) {
-    e <- if (el == 'Ga') 'mg/kg min.' else 'g/kg min.'
-    list(stam = paste0(el, '_min'), lagen = drie, label = paste0(el, ' (', e, ')'))
-  }), paste0(names(mineraal), '_min')), 'minerale_delen_per_kg_mineraal.png', hoogte_rij = 4.8, zoom = TRUE,
-  extra = paste0('\nPer kg minerale delen: waarde / (1 - OS); monsters met OS > 90% weggelaten. y-as ingezoomd op 1–99% van de waarden.',
-                 '\nOS slib = gloeiverlies, OS oever = TOC x 1,72 (verschillende methoden).')),
-  fill = TRUE)
-setcolorder(toetsen, c('figuur', 'par', 'toets', 'regio', 'laag', 'n'))
-fwrite(toetsen, 'output/fe_p_s_oever_slib_toetsen.csv', sep = ';', dec = ',', bom = TRUE)
+# Figuren: alle figuren van dit script zijn vervallen of verhuisd naar
+# scripts/fig_fingerprint_verdunning.R (fe_p_s_totaal.png, minerale_delen_per_kg_mineraal.png,
+# verdunning_fe_p_fe_s.png; 4 dec 2026). Hier blijven de toetsen en tabellen.
 
 # Samenhang met Fe/P in het poriewater (Spearman, totaal en per regio) ---------
 verklarend <- c(
