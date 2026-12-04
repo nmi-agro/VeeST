@@ -55,7 +55,10 @@ nmi <- NMI.Themes::palette_nmi()
 nl <- function(x, d = 2) ifelse(is.na(x), 'n.b.', formatC(x, format = 'f', digits = d, decimal.mark = ','))
 num <- function(x) suppressWarnings(as.numeric(x))
 armlengte <- 0.8  # m uit de kant (waterlijn)
-hoogte_onderholling <- 0.10  # m; de hoogte van de holte is niet gemeten, alleen de diepte (holleoever, cm)
+hoogte_onderholling <- 0.30  # m; de hoogte van de holte is niet gemeten, alleen de diepte (holleoever, cm); getekend als halve ellips
+# Oever waarop de onderholling getekend wordt als die niet bij de oever van de SlootID
+# hoort (1 = rechteroever in de figuur, -1 = linkeroever); veldwaarneming.
+zijde_onderholling <- c(GZ_2_R_Z = 1)
 
 ## 1) data -------------------------------------------------------------------
 e <- new.env()
@@ -140,15 +143,25 @@ watbte <- diff(d_wl)
 # onderholling per oever: holleoever (cm, veldformulier) van de SlootID op die oever
 # (de SlootID staat op de punten van de eigen oever); eerst het meetjaar, anders een ander jaar
 jaar_sloot <- sloot$jaar  # abio heeft zelf een kolom 'sloot', dus niet binnen abio[] naar sloot$ verwijzen
-oh <- rbindlist(lapply(c(-1, 1), function(zijde) {
-  ids <- unique(p[sectie == 'oever' & sign(x - watbte / 2) == zijde & !is.na(SlootID), SlootID])
+holleoever_van <- function(ids) {
   h <- NA_real_
   if (length(ids)) {
     h <- num(abio[SlootID %in% ids & jaar == jaar_sloot, holleoever])[1]
     if (is.na(h)) h <- num(abio[SlootID %in% ids & !is.na(holleoever), holleoever])[1]
   }
-  data.table(zijde = zijde, h = h, x0 = if (zijde < 0) -h / 100 else watbte, x1 = if (zijde < 0) 0 else watbte + h / 100)
-}))[!is.na(h) & h > 0]
+  h
+}
+oh <- rbindlist(lapply(c(-1, 1), function(zijde) {
+  ids <- unique(p[sectie == 'oever' & sign(x - watbte / 2) == zijde & !is.na(SlootID), SlootID])
+  data.table(zijde = zijde, h = holleoever_van(ids))
+}))
+if (sloot$SlootID %in% names(zijde_onderholling)) {  # onderholling van deze sloot op de opgegeven oever
+  oh[, h := NA_real_]
+  oh[zijde == zijde_onderholling[[sloot$SlootID]], h := holleoever_van(sloot$SlootID)]
+}
+oh <- oh[!is.na(h) & h > 0]
+# x_kant = waterlijn van die oever; x0-x1 = de holte (diepte h) in de oever
+oh[, `:=`(x_kant = fifelse(zijde < 0, 0, watbte), x0 = fifelse(zijde < 0, -h / 100, watbte), x1 = fifelse(zijde < 0, 0, watbte + h / 100))]
 n_gecorrigeerd <- p[sectie == 'water' & !bekend & !stok_op_vaste_bodem, .N]
 message(sprintf('Waterpunten: %d, gepeild %d, zonder peiling (geinterpoleerd) %d, stok op vaste bodem %d',
                 p[sectie == 'water', .N], sum(p$gepeild), n_gecorrigeerd, sum(p$stok_op_vaste_bodem)))
@@ -160,6 +173,11 @@ wl_z <- w$wl[1]
 op <- function(kolom, x0) approx(w$x, w[[kolom]], x0, rule = 2)$y
 x_arm <- c(links = armlengte, rechts = watbte - armlengte)
 x_mid <- watbte / 2
+# insteek rechteroever: het punt met opmerking 'insteek' rechts van de sloot, anders het buitenste oeverpunt
+rechts <- p[sectie == 'oever' & x > watbte / 2]
+ins <- if (any(grepl('insteek', rechts$Opmerking))) rechts[grepl('insteek', Opmerking)][1] else rechts[which.max(x)]
+afst_insteek <- ins$x - watbte   # m vanaf de rechter waterlijn
+drglg_profiel <- ins$z - wl_z    # m boven het waterpeil (drooglegging uit het profiel)
 kengetallen <- data.table(
   maat = c('waterbreedte (m)', 'waterdiepte maximaal (m)', 'waterdiepte midden (m)',
            sprintf('waterdiepte op %s m uit de kant, oever 1 (m)', nl(armlengte, 1)),
@@ -169,13 +187,14 @@ kengetallen <- data.table(
            sprintf('slibdikte op %s m uit de kant, gemiddeld (m)', nl(armlengte, 1)),
            sprintf('diepte tot vaste bodem op %s m uit de kant, gemiddeld (m)', nl(armlengte, 1)),
            'doorzicht (m)', 'onderholling (cm)', 'taludhoek boven water (%)', 'taludhoek boven water (graden)',
-           'taludhoek onder water (%)', 'taludhoek onder water (graden)', 'drooglegging (m)'),
+           'taludhoek onder water (%)', 'taludhoek onder water (graden)', 'drooglegging (m)',
+           'afstand waterlijn tot insteek, rechteroever (m)', 'drooglegging bij de insteek, rechteroever, uit profiel (m)'),
   sloot = c(watbte, max(w$wtd_corr, na.rm = TRUE), op('wtd_corr', x_mid),
             op('wtd_corr', x_arm[['links']]), op('wtd_corr', x_arm[['rechts']]), mean(op('wtd_corr', x_arm)),
             max(w$slib_corr, na.rm = TRUE), op('slib_corr', x_mid), mean(op('slib_corr', x_arm)),
             mean(op('wtd_corr', x_arm) + op('slib_corr', x_arm)),
             sloot$doorzicht2_mid_m, sloot$holleoever, sloot$tldk_oevrwtr_perc, sloot$tldk_oevrwtr_graden,
-            sloot$tldk_wtrwtr_perc, sloot$tldk_wtrwtr_graden, sloot$drglg)
+            sloot$tldk_wtrwtr_perc, sloot$tldk_wtrwtr_graden, sloot$drglg, afst_insteek, drglg_profiel)
 )
 # referentie: mediaan en gemiddelde van de selectie voor de maten die daar per sloot in staan
 ref <- rbind(
@@ -207,9 +226,33 @@ wtr[, y_top := pmin(y_top, 0)]
 arm <- data.table(x = c(unname(x_arm), x_mid), plek = c(names(x_arm), 'midden'))
 arm[, `:=`(y_top = approx(wtr$x, wtr$y_top, x, rule = 2)$y, y_vast = approx(wtr$x, wtr$y_vast, x, rule = 2)$y)]
 arm[, label := sprintf('water %s m\nslib %s m', nl(-y_top, 2), nl(y_top - y_vast, 2))]
+# bij een smalle sloot staan de labels te dicht op elkaar: het middenlabel dan hoger en
+# de labels links en rechts naar buiten uitgelijnd op hun stippellijn
+arm[, `:=`(y_lab = 0.06, x_lab = x, hjust = 0.5)]
+if (x_mid - armlengte < 1.1) {
+  arm[plek == 'midden', y_lab := 0.34]
+  arm[plek == 'links', `:=`(x_lab = x - 0.05, hjust = 1)]
+  arm[plek == 'rechts', `:=`(x_lab = x + 0.05, hjust = 0)]
+}
 # x-as van de figuur: 0 in het midden van de sloot (negatief = linkeroever)
 for (dt in list(p, wtr, arm)) dt[, x := x - x_mid]
-oh[, `:=`(x0 = x0 - x_mid, x1 = x1 - x_mid)]
+arm[, x_lab := x_lab - x_mid]
+oh[, `:=`(x_kant = x_kant - x_mid, x0 = x0 - x_mid, x1 = x1 - x_mid)]
+# halfronde holte: halve ellips, diepte h (horizontaal) en hoogte hoogte_onderholling, net onder de waterlijn
+oh_vorm <- oh[, {
+  t <- seq(-pi / 2, pi / 2, length.out = 40)
+  .(x = x_kant + zijde * h / 100 * cos(t), y = -hoogte_onderholling / 2 + hoogte_onderholling / 2 * sin(t))
+}, by = zijde]
+# maatlijnen rechteroever: afstand waterlijn-insteek (horizontaal) en drooglegging (verticaal)
+x_ins <- ins$x - x_mid
+y_maat <- max(drglg_profiel, 0) + 0.12
+x_maat <- x_ins + 0.35
+maat <- data.table(
+  x = c(x_mid, x_maat), xend = c(x_ins, x_maat), y = c(y_maat, 0), yend = c(y_maat, drglg_profiel),
+  lx = c((x_mid + x_ins) / 2, x_maat + 0.08), ly = c(y_maat + 0.03, drglg_profiel / 2), hjust = c(0.5, 0), vjust = c(0, 0.5),
+  label = c(sprintf('insteek %s m', nl(afst_insteek, 2)), sprintf('drooglegging\n%s m', nl(drglg_profiel, 2))))
+hulp <- data.table(x = c(x_mid, x_ins, x_mid, x_ins), xend = c(x_mid, x_ins, x_maat + 0.05, x_maat + 0.05),
+                   y = c(0, drglg_profiel, 0, drglg_profiel), yend = c(y_maat, y_maat, 0, drglg_profiel))
 base_size <- 18
 
 fig <- ggplot(p, aes(x = x)) +
@@ -218,19 +261,23 @@ fig <- ggplot(p, aes(x = x)) +
   geom_ribbon(data = wtr, aes(ymin = y_top, ymax = 0, fill = 'water'), alpha = 0.6) +
   geom_line(aes(y = y_top), colour = 'grey20', linewidth = 0.6) +
   geom_line(aes(y = y_vast), colour = nmi[['nmi_brown']], linewidth = 0.6) +
-  # onderholling: holte in de oever net onder de waterlijn, diepte uit de veldmeting
-  geom_rect(data = oh, aes(xmin = x0, xmax = x1, ymin = -hoogte_onderholling, ymax = 0, fill = 'water'), alpha = 0.6, inherit.aes = FALSE) +
-  geom_segment(data = oh, aes(x = x0, xend = x1, y = -hoogte_onderholling, yend = -hoogte_onderholling), colour = 'grey20', linewidth = 0.6, inherit.aes = FALSE) +
-  geom_segment(data = oh, aes(x = ifelse(zijde < 0, x0, x1), xend = ifelse(zijde < 0, x0, x1), y = -hoogte_onderholling, yend = 0), colour = 'grey20', linewidth = 0.6, inherit.aes = FALSE) +
+  # onderholling: halfronde holte in de oever net onder de waterlijn, diepte uit de veldmeting
+  geom_polygon(data = oh_vorm, aes(x = x, y = y, group = zijde, fill = 'water'), alpha = 0.6, colour = 'grey20', linewidth = 0.6, inherit.aes = FALSE) +
   geom_text(data = oh, aes(x = ifelse(zijde < 0, x0 - 0.06, x1 + 0.06), y = -hoogte_onderholling / 2, hjust = ifelse(zijde < 0, 1, 0),
                            label = sprintf('onderholling\n%s cm', nl(h, 0))), size = base_size / 5, lineheight = 0.85, colour = nmi[['nmi_dgrey']], inherit.aes = FALSE) +
-  # ruimte voor het onderhollinglabel binnen het paneel
+  # ruimte voor het onderhollinglabel en de maatlijnen binnen het paneel
   geom_blank(data = oh, aes(x = ifelse(zijde < 0, x0 - 0.9, x1 + 0.9)), inherit.aes = FALSE) +
+  geom_blank(data = data.table(x = x_maat + 1.3, y = y_maat + 0.1), aes(x = x, y = y), inherit.aes = FALSE) +
+  # maatlijnen: afstand waterlijn-insteek en drooglegging op de rechteroever (uit het profiel)
+  geom_segment(data = hulp, aes(x = x, xend = xend, y = y, yend = yend), colour = 'grey40', linetype = 'dotted', linewidth = 0.5, inherit.aes = FALSE) +
+  geom_segment(data = maat, aes(x = x, xend = xend, y = y, yend = yend), colour = 'grey20', linewidth = 0.6,
+               arrow = arrow(ends = 'both', length = unit(0.18, 'cm'), type = 'closed'), inherit.aes = FALSE) +
+  geom_text(data = maat, aes(x = lx, y = ly, label = label, hjust = hjust, vjust = vjust), size = base_size / 5, lineheight = 0.85, colour = 'grey20', inherit.aes = FALSE) +
   geom_segment(data = data.table(x = min(c(-x_mid, oh$x0)), xend = max(c(x_mid, oh$x1))), aes(x = x, xend = xend, y = 0, yend = 0), colour = nmi[['nmi_blue']], linewidth = 0.8) +
   geom_point(data = p[gepeild == TRUE], aes(y = y_vast), colour = nmi[['nmi_brown']], size = 1.6) +
-  geom_segment(data = arm, aes(x = x, xend = x, y = 0.04, yend = y_vast), colour = nmi[['nmi_dgrey']], linetype = 'dashed', linewidth = 0.8) +
+  geom_segment(data = arm, aes(x = x, xend = x, y = y_lab - 0.02, yend = y_vast), colour = nmi[['nmi_dgrey']], linetype = 'dashed', linewidth = 0.8) +
   # waterdiepte en slibdikte op een armlengte uit de kant en in het midden, boven het wateroppervlak
-  geom_text(data = arm, aes(y = 0.06, label = label), size = base_size / 4, vjust = 0, lineheight = 0.9, colour = nmi[['nmi_dgrey']]) +
+  geom_text(data = arm, aes(x = x_lab, y = y_lab, label = label, hjust = hjust), size = base_size / 4, vjust = 0, lineheight = 0.9, colour = nmi[['nmi_dgrey']]) +
   scale_fill_manual(values = kleuren_profiel, breaks = names(kleuren_profiel), name = NULL) +
   scale_x_continuous(name = 'Afstand tot het midden van de sloot (m)', breaks = scales::breaks_width(1), labels = scales::label_number(decimal.mark = ',')) +
   scale_y_continuous(name = 'Hoogte t.o.v. het waterpeil (m)', labels = scales::label_number(decimal.mark = ',', accuracy = 0.1)) +
@@ -244,7 +291,8 @@ doorzicht %s m, onderholling %s cm',
        caption = paste0(bijschrift_selectie, '\n',
                         'Stippellijnen: een armlengte (', nl(armlengte, 1), ' m) uit de kant en het midden. Bruine punten: slibpeilingen; de slibdikte van waterpunten zonder\n',
                         'peiling (langs de oever) is geïnterpoleerd tussen de peilingen en de waterlijn. Onderholling: diepte uit het veldformulier,\n',
-                        'hoogte niet gemeten (getekend als ', nl(hoogte_onderholling, 2), ' m). Verticaal 2x overdreven.')) +
+                        'hoogte niet gemeten (getekend als ', nl(hoogte_onderholling, 2), ' m). Insteek en drooglegging: rechteroever, uit het profiel\n',
+                        '(drooglegging veldformulier: ', nl(sloot$drglg, 2), ' m). Verticaal 2x overdreven.')) +
   theme_NMI(base_size = base_size) +
   theme(legend.position = 'top', plot.caption = element_text(size = base_size * 0.5, hjust = 0, lineheight = 1.05),
         plot.subtitle = element_text(size = base_size * 0.85))
