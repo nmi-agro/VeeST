@@ -27,6 +27,12 @@
 # boven en onder water (% en graden) en drooglegging. De waarden op 0,8 m en in het
 # midden zijn lineair geinterpoleerd tussen de profielpunten (na de correctie).
 #
+# Extra sloten: Rscript scripts/fig_dwarsprofiel_gemiddelde_sloot.R GZ_2a_R_Z ...
+#   tekent ook het profiel van de opgegeven SlootID's (zoals in de profieldata),
+#   per meetjaar een figuur (dwarsprofiel_<SlootID>_<jaar>.png). Zulke sloten
+#   hoeven niet in de WP1-selectie te zitten; kengetallen uit abio_proj alleen
+#   als die er zijn, anders 'n.b.'.
+#
 # Uitvoer:
 #  - <out_dir>/dwarsprofiel_gemiddelde_sloot_presentatie.png (+ output/figuren_v2)
 #  - output/dwarsprofiel_gemiddelde_sloot.csv: kengetallen sloot vs. mediaan en
@@ -46,7 +52,8 @@ out_dir <- paste0(workspace, 'output/AlleGebieden/veentypering/presentatie/')
 dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 
 nmi <- NMI.Themes::palette_nmi()
-nl <- function(x, d = 2) formatC(x, format = 'f', digits = d, decimal.mark = ',')
+nl <- function(x, d = 2) ifelse(is.na(x), 'n.b.', formatC(x, format = 'f', digits = d, decimal.mark = ','))
+num <- function(x) suppressWarnings(as.numeric(x))
 armlengte <- 0.8  # m uit de kant (waterlijn)
 
 ## 1) data -------------------------------------------------------------------
@@ -95,7 +102,18 @@ sloot <- kand[1]
 message(sprintf('Meest gemiddelde sloot (5 maten): %s (%s, %s, %d); rang met taludhoeken erbij: %d (nummer 1 met 7 maten: %s)',
                 sloot$SlootID, sloot$Gebiedsnaam, sloot$regio, sloot$jaar, sloot$rang_7, kand[rang_7 == 1, SlootID]))
 
-## 3) profiel met correctie van de slibdikte ------------------------------
+## 3) profiel, kengetallen en figuur van één sloot ---------------------------
+#' Dwarsprofiel en kengetallen van één sloot
+#'
+#' @param sloot Eén rij (data.table) met SlootID, Gebiedsnaam, jaar, ID (profiel-ID)
+#'   en, waar beschikbaar, doorzicht2_mid_m, holleoever, tldk_oevrwtr_perc,
+#'   tldk_oevrwtr_graden, tldk_wtrwtr_perc, tldk_wtrwtr_graden en drglg (anders NA).
+#' @param titel Plottitel.
+#' @param bestand Bestandsnaam van het png (in out_dir); de kengetallen gaan naar
+#'   output/<bestand zonder .png>.csv.
+#' @param bijschrift_selectie Eerste regel van het bijschrift.
+#' @return De kengetallen (data.table, onzichtbaar); schrijft png en csv.
+profiel_sloot <- function(sloot, titel, bestand, bijschrift_selectie) {
 p <- profiel[ID == sloot$ID & sectie %in% c('oever', 'water')][order(dist)]
 p[, gepeild := sectie == 'water' & !is.na(suppressWarnings(as.numeric(Opmerking)))]
 p[, waterlijn := grepl('waterlijn', Opmerking)]
@@ -162,7 +180,7 @@ ref <- rbind(
 kengetallen <- merge(kengetallen, ref, by = 'maat', all.x = TRUE, sort = FALSE)
 kengetallen <- cbind(SlootID = sloot$SlootID, gebied = sloot$Gebiedsnaam, jaar = sloot$jaar, kengetallen)
 print(kengetallen[, .(maat, sloot = round(sloot, 2), mediaan = round(mediaan, 2), gemiddelde = round(gemiddelde, 2))])
-fwrite(kengetallen, 'output/dwarsprofiel_gemiddelde_sloot.csv', sep = ';', dec = ',')
+fwrite(kengetallen, paste0('output/', sub('\\.png$', '', bestand), '.csv'), sep = ';', dec = ',')
 
 ## 5) figuur ----------------------------------------------------------------
 kleuren_profiel <- c(water = nmi[['nmi_turkois']], slib = nmi[['nmi_brown']], `vaste bodem` = nmi[['nmi_lgreen']])
@@ -192,17 +210,40 @@ fig <- ggplot(p, aes(x = x)) +
   scale_x_continuous(name = 'Afstand tot de waterlijn (m)', breaks = scales::breaks_width(1), labels = scales::label_number(decimal.mark = ',')) +
   scale_y_continuous(name = 'Hoogte t.o.v. het waterpeil (m)', labels = scales::label_number(decimal.mark = ',', accuracy = 0.1)) +
   coord_fixed(ratio = 2, expand = TRUE) +
-  labs(title = 'Dwarsprofiel van een gemiddelde sloot',
+  labs(title = titel,
        subtitle = sprintf('%s (%s, %d)\nwaterbreedte %s m, waterdiepte max. %s m, slibdikte max. %s m,
 doorzicht %s m, onderholling %s cm',
                           sloot$SlootID, sloot$Gebiedsnaam, sloot$jaar,
                           nl(watbte, 1), nl(max(w$wtd_corr, na.rm = TRUE), 2), nl(max(w$slib_corr, na.rm = TRUE), 2), nl(sloot$doorzicht2_mid_m, 2),
                           nl(sloot$holleoever, 0)),
-       caption = paste0('Van ', nrow(sel), ' sloten ligt deze het dichtst bij de mediaan van waterbreedte, waterdiepte, slibdikte, doorzicht en onderholling.\n',
+       caption = paste0(bijschrift_selectie, '\n',
                         'Stippellijnen: een armlengte (', nl(armlengte, 1), ' m) uit de kant. Bruine punten: slibpeilingen; de slibdikte van waterpunten zonder\n',
                         'peiling (langs de oever) is geïnterpoleerd tussen de peilingen en de waterlijn. Verticaal 2x overdreven.')) +
   theme_NMI(base_size = base_size) +
   theme(legend.position = 'top', plot.caption = element_text(size = base_size * 0.5, hjust = 0, lineheight = 1.05),
         plot.subtitle = element_text(size = base_size * 0.85))
 
-bewaar_figuur(fig, paste0(out_dir, 'dwarsprofiel_gemiddelde_sloot_presentatie.png'), width = 28, height = 16)
+bewaar_figuur(fig, paste0(out_dir, bestand), width = 28, height = 16)
+invisible(kengetallen)
+}
+
+## 6) uitvoer: meest gemiddelde sloot en eventueel opgegeven sloten ----------
+profiel_sloot(sloot, 'Dwarsprofiel van een gemiddelde sloot', 'dwarsprofiel_gemiddelde_sloot_presentatie.png',
+              paste0('Van ', nrow(sel), ' sloten ligt deze het dichtst bij de mediaan van waterbreedte, waterdiepte, slibdikte, doorzicht en onderholling.'))
+
+# Opgegeven sloten (commandArgs: SlootID's zoals in de profieldata), per meetjaar
+# een figuur. Kengetallen uit abio_proj als die sloot en dat jaar daar staan.
+kol_abio <- c('doorzicht2_mid_m', 'holleoever', 'tldk_oevrwtr_perc', 'tldk_oevrwtr_graden', 'tldk_wtrwtr_perc', 'tldk_wtrwtr_graden', 'drglg')
+for (id in commandArgs(trailingOnly = TRUE)) {
+  pj <- unique(profiel[SlootID == id & !is.na(ID), .(jaar = as.integer(jaar), ID)])[order(jaar)]
+  if (nrow(pj) == 0L) { message('geen profiel voor ', id); next }
+  gebied_naam <- abio[sub('_.*', '', SlootID) == sub('_.*', '', id), Gebiedsnaam][1]
+  for (j in seq_len(nrow(pj))) {
+    rij <- abio[SlootID == id & jaar == pj$jaar[j]]
+    s <- data.table(SlootID = id, Gebiedsnaam = gebied_naam, jaar = pj$jaar[j], ID = pj$ID[j])
+    for (k in kol_abio) s[, (k) := if (nrow(rij)) num(rij[[k]][1]) else NA_real_]
+    message(sprintf('Profiel %s %d (ID %s)', id, pj$jaar[j], pj$ID[j]))
+    profiel_sloot(s, paste0('Dwarsprofiel ', id), sprintf('dwarsprofiel_%s_%d.png', id, pj$jaar[j]),
+                  'Opgegeven sloot; zit niet in de vergelijking van de 193 WP1-sloten (mediaan en gemiddelde in de csv zijn van die selectie).')
+  }
+}
