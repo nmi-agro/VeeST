@@ -212,9 +212,6 @@ voeg('Draagkracht', 'Bijlage E, draagkracht oost-west', 'arm veen perceel 50-80 
      sprintf('%s / %s (p = %s)', r2(arm_ow[regio == 'West', median(mpa)]), r2(arm_ow[regio == 'Noordoost', median(mpa)]),
              pfmt(wilcox.test(mpa ~ regio, arm_ow, exact = FALSE)$p.value)), '0,49 / 0,63', nrow(arm_ow),
      sprintf('n = %d west, %d noordoost', arm_ow[regio == 'West', .N], arm_ow[regio == 'Noordoost', .N]))
-n_dk_rt <- dk[!is.na(trofie), .(n = uniqueN(SlootID)), keyby = regio]
-voeg('Draagkracht', 'Figuur 0-8 / 3-7', 'n sloten per regio in figuur (typering + penetrometer)',
-     paste(n_dk_rt$regio, n_dk_rt$n, collapse = ', '), 'West 181, Noordoost 46 (19-11 bijschrift: 150 / 43)', sum(n_dk_rt$n))
 
 ## 7. Veendikte -----------------------------------------------------------------------------
 vd <- as.data.table(readRDS(paste0(rds_dir, 'veendikte_sloot.rds')))

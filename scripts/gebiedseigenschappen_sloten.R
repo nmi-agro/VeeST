@@ -692,7 +692,8 @@ plot_box_gebied <- function(dt, var, x_lab, titel, regio_split = FALSE,
     geom_hline(data = scheiding_gebieden(d, per_facet = regio_split), aes(yintercept = y),
                colour = "grey75", linewidth = 0.35) +
     geom_boxplot(data = d, aes(y = Gebiedsnaam, x = waarde, fill = box_fill),
-                 outlier.shape = NA, width = 0.6, alpha = 0.8, colour = "grey20")
+                 outlier.shape = NA, width = 0.6, alpha = 0.8, colour = "grey20",
+                 median.colour = "white", median.linewidth = 0.9)
 
   if (!is.null(lijnen)) {
     p <- p +
@@ -821,7 +822,8 @@ p_pal_oever_slib <- ggplot(pal_os, aes(y = Gebiedsnaam, x = pal, fill = comparti
   geom_hline(data = scheiding_gebieden(pal_os, per_facet = TRUE), aes(yintercept = y),
              colour = "grey70", linewidth = 0.4) +
   geom_boxplot(position = position_dodge(width = 0.8), width = 0.7,
-               outlier.shape = NA, alpha = 0.85, colour = "grey20", linewidth = 0.5) +
+               outlier.shape = NA, alpha = 0.85, colour = "grey20", linewidth = 0.5,
+               median.colour = "white", median.linewidth = 0.9) +
   geom_vline(data = pal_lijnen, aes(xintercept = x, colour = label, linetype = label),
              linewidth = 1.1, key_glyph = "path") +
   facet_grid(regio ~ ., scales = "free_y", space = "free_y", labeller = as_labeller(labels_regio_os)) +

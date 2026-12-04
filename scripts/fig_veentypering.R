@@ -1,10 +1,11 @@
 # Gemeten veentypering (C/N en TOC van de oeverlaag 25-50 cm) en drie figuren
-# (alleen de figuren die in het eindrapport staan; 3 dec 2026):
+# (alleen de figuren die in het eindrapport staan; 4 dec 2026):
 #   1. per gebied, gesplitst in oost en west: overeenkomst slib met de laag
 #      25-50 cm en verdeling van het gemeten veentype
 #   2. kaart van het gemeten veentype per sloot
-#   3. draagkracht (indringingsweerstand) over diepte per regio, lijnen per
-#      C/N-klasse, oever en perceel (4b)
+#   3. bodemklasse (klei% en OS%) per gebied, oost en west (5)
+# De draagkrachtfiguren over diepte zijn vervallen (4 dec 2026); de
+# presentatieversie op de ruwe metingen staat in fig_draagkracht_presentatie.R.
 # Schrijft ook veentypering_sloot.rds (typering per sloot) naar output/rapport.
 #
 # Typering op twee assen (laag 25-50 cm):
@@ -244,157 +245,10 @@ controleer_aantallen(pt, script_naam, 'veentypering_kaart.png',
                      subset_reden = 'sloten met typering en coördinaten')
 bewaar_figuur(p_kaart, paste0(out_dir, 'veentypering_kaart.png'), width = 30, height = 25)
 
-## 4) draagkracht over diepte per gemeten veentype --------------------------------
-dk <- melt(sl[!is.na(type), c('SlootID', 'regio', 'trofie', 'mineraal', 'type', 'drglg', kol_dk), with = FALSE],
-           id.vars = c('SlootID', 'regio', 'trofie', 'mineraal', 'type', 'drglg'), variable.name = 'kolom', value.name = 'weerstand')
-# Ontbrekende bak = NA (fill = NA in data_import_ppr.R); 0 MPa is een echte meting
-dk <- dk[!is.na(weerstand)]
-dk[, sectie := sub('_.*', '', kolom)]
-dk[, bak := sub('^[a-z]+_', '', kolom)]
-dk[, diepte := bak_mid[match(bak, bakken)]]
-dk[, sectie := factor(sectie, c('oever', 'perceel'), c('Oever', 'Perceel'))]
-
-# Panelen = C/N-klasse (hoog / midden / laag); lijnen = veen / mineraalrijk; stippellijn = alle sloten van die klasse
-gem_trofie <- dk[, .(gem = mean(weerstand), n = .N), by = .(trofie, sectie, diepte)]
-gem_min <- dk[, .(gem = mean(weerstand), n = .N), by = .(trofie, mineraal, sectie, diepte)][n >= 5]
-drglg_band <- sl[!is.na(trofie) & !is.na(drglg), .(p10 = quantile(drglg, 0.1) * 100, p90 = quantile(drglg, 0.9) * 100), by = trofie]
-kritieke_draagkracht <- 0.5
-n_sloten <- dk[, uniqueN(SlootID)]
-x_max <- as.numeric(quantile(dk$weerstand, 0.98))
-
-# Toetsen per sectie en diepte (Kruskal-Wallis): links verschil tussen de drie
-# C/N-klassen (zelfde label in elk paneel), rechts verschil veen tegen
-# mineraalrijk binnen de C/N-klasse van het paneel.
-kw_tr <- dk[, .(p = kruskal.test(weerstand, trofie)$p.value), by = .(sectie, diepte)]
-kw_tr <- kw_tr[, .(trofie = factor(levels(dk$trofie), levels = levels(dk$trofie))), by = .(sectie, diepte, p)]
-kw_mi <- dk[, .(p = if (uniqueN(mineraal) == 2L && min(table(mineraal)) >= 5) kruskal.test(weerstand, mineraal)$p.value else NA_real_),
-            by = .(sectie, diepte, trofie)]
-ster <- function(p) fifelse(is.na(p), '', fifelse(p < 0.001, '***', fifelse(p < 0.01, '**', fifelse(p < 0.05, '*', 'n.s.'))))
-kw_tr[, lab := paste0('T: ', ster(p))]; kw_mi[, lab := paste0('M: ', ster(p))]
-
-p_dk <- ggplot() +
-  geom_rect(data = drglg_band, aes(xmin = -Inf, xmax = Inf, ymin = p10, ymax = p90), fill = 'lightblue', alpha = 0.3) +
-  geom_point(data = dk, aes(x = weerstand, y = diepte), colour = 'grey75', alpha = 0.5, size = 0.8,
-             position = position_jitter(width = 0, height = 2, seed = 1)) +
-  geom_path(data = gem_min, aes(x = gem, y = diepte, colour = mineraal), linewidth = 0.9) +
-  geom_point(data = gem_min, aes(x = gem, y = diepte, colour = mineraal), size = 1.8) +
-  geom_path(data = gem_trofie, aes(x = gem, y = diepte), colour = 'black', linetype = 'dashed', linewidth = 1) +
-  geom_vline(xintercept = kritieke_draagkracht, colour = 'red', linetype = 'dotted', linewidth = 0.8) +
-  geom_text(data = kw_tr, aes(x = x_max * 0.78, y = diepte, label = lab), hjust = 1, size = 2.6, colour = 'grey30') +
-  geom_text(data = kw_mi, aes(x = x_max, y = diepte, label = lab), hjust = 1, size = 2.6, colour = 'grey30') +
-  facet_grid(sectie ~ trofie, labeller = labeller(trofie = function(x) paste0('C/N-klasse: ', x))) +
-  scale_y_reverse(name = 'Diepte (cm)', breaks = seq(0, 80, 20), limits = c(80, 0)) +
-  scale_x_continuous(name = 'Indringingsweerstand (MPa)', labels = nl_num) +
-  coord_cartesian(xlim = c(0, x_max)) +
-  scale_colour_manual(values = kleuren_mineraal, name = NULL, labels = c(veen = 'veen (TOC ≥ 300 g/kg)', mineraalrijk = 'mineraalrijk veen (TOC < 300 g/kg)')) +
-  labs(title = 'Draagkracht over diepte per gemeten veentype',
-       subtitle = paste0('Zwarte stippellijn = gemiddelde per C/N-klasse (laag = sterker veraard); gekleurde lijnen = veen en mineraalrijk veen (n ≥ 5)\n',
-                         'Lichtblauw = drooglegging P10–P90; rode stippellijn = kritische draagkracht voor beweiding (0,5 MPa)\n',
-                         'T = verschil tussen de drie C/N-klassen; M = verschil veen/mineraalrijk binnen het paneel\n',
-                         '(Kruskal-Wallis; *** p < 0,001, ** p < 0,01, * p < 0,05)'),
-       caption = sprintf('Per sloot de meting uit de analyseselectie, 10-cm-dieptebakken (laatste bak 50–80 cm), %d sloten met een gemeten veentype', n_sloten)) +
-  theme_NMI(base_size = 11) +
-  theme(legend.position = 'bottom', panel.grid.minor = element_blank(),
-        strip.text = element_text(face = 'bold'), panel.border = element_rect(colour = 'grey60', fill = NA))
-controleer_aantallen(merge(dk[, .(SlootID = unique(SlootID))], sl[, .(SlootID, Gebiedsnaam)], by = 'SlootID'),
-                     script_naam, 'draagkracht_diepte_gemeten_veentype.png',
-                     subset_reden = 'sloten met typering en minstens één penetrometermeting (oever of perceel)')
-bewaar_figuur(p_dk, paste0(out_dir, 'draagkracht_diepte_gemeten_veentype.png'), width = 22, height = 16)
-
-
-## 4b) draagkracht over diepte per regio, lijnen per C/N-klasse ---------------------
-# Panelen = regio (oost/west) x sectie; lijnen = C/N hoog/midden/laag; per diepte de
-# Kruskal-Wallis-toets op verschil tussen de drie C/N-klassen binnen
-# die regio (toets 1) en per klasse het verschil oost tegen west (toets 2).
-
-#' Draagkracht over diepte per regio met lijnen per C/N-klasse
-#'
-#' @param dk data.table in lang formaat (SlootID, regio, trofie, sectie, diepte,
-#'   weerstand); `trofie` is de klasse die de lijnen bepaalt.
-#' @param band data.table met drooglegging P10/P90 (cm) per regio.
-#' @param legenda Legendatitel van de klassen.
-#' @param titel Plottitel.
-#' @param onderschrift Caption (selectie en aantal sloten).
-#' @param kleuren Named vector met een kleur per klasse (namen = niveaus van `trofie`).
-#' @param klasse Naam van de klasse in de ondertitel (enkelvoud).
-#' @return list met `plot` (ggplot) en `toetsen` (data.table met p-waarden
-#'   van toets 1 en 2 per regio, sectie en diepte).
-figuur_dk_regio <- function(dk, band, legenda, titel, onderschrift, kleuren = kleuren_trofie,
-                            klasse = 'C/N-klasse') {
-  gem_rt <- dk[, .(gem = mean(weerstand), n = .N), by = .(regio, trofie, sectie, diepte)][n >= 5]
-  kw_rt <- dk[, .(p = if (uniqueN(trofie) >= 2L && min(table(trofie)) >= 5) kruskal.test(weerstand, trofie)$p.value else NA_real_),
-              by = .(regio, sectie, diepte)]
-  kw_rt[, lab := ster(p)]
-  # Toets 2: per klasse en diepte oost tegen west (Wilcoxon, beide regio's n >= 5).
-  # Dicht bolletje = significant (p < 0,05), open bolletje = niet significant.
-  wx_ow <- dk[, .(p_ow = if (uniqueN(regio) == 2L && min(table(regio)) >= 5) wilcox.test(weerstand ~ regio)$p.value else NA_real_),
-              by = .(trofie, sectie, diepte)]
-  gem_rt <- merge(gem_rt, wx_ow, by = c('trofie', 'sectie', 'diepte'), all.x = TRUE)
-  gem_rt[, oost_west := factor(fifelse(!is.na(p_ow) & p_ow < 0.05, 'significant', 'niet significant'),
-                               levels = c('significant', 'niet significant'))]
-  # significant = groot, gevuld in de trofiekleur met zwarte rand;
-  # niet significant = klein, open (wit) met rand in de trofiekleur
-  gem_rt[, rand_pt := fifelse(oost_west == 'significant', 'zwart', as.character(trofie))]
-  gem_rt[, vul_pt := fifelse(oost_west == 'significant', as.character(trofie), 'open')]
-  lab_regio <- label_regio_n(dk$regio, dk$SlootID, eenheid = 'sloten')
-
-  p <- ggplot() +
-    geom_rect(data = band, aes(xmin = -Inf, xmax = Inf, ymin = p10, ymax = p90), fill = 'lightblue', alpha = 0.3) +
-    geom_point(data = dk, aes(x = weerstand, y = diepte), colour = 'grey75', alpha = 0.5, size = 0.8,
-               position = position_jitter(width = 0, height = 2, seed = 1)) +
-    geom_path(data = gem_rt, aes(x = gem, y = diepte, colour = trofie), linewidth = 1) +
-    geom_point(data = gem_rt, aes(x = gem, y = diepte, colour = rand_pt, fill = vul_pt, shape = oost_west, size = oost_west), stroke = 1.2) +
-    geom_vline(xintercept = kritieke_draagkracht, colour = 'red', linetype = 'dotted', linewidth = 0.8) +
-    geom_text(data = kw_rt, aes(x = x_max, y = diepte, label = lab), hjust = 1, size = 3, colour = 'grey30') +
-    facet_grid(sectie ~ regio, labeller = labeller(regio = lab_regio)) +
-    scale_y_reverse(name = 'Diepte (cm)', breaks = seq(0, 80, 20), limits = c(80, 0)) +
-    scale_x_continuous(name = 'Indringingsweerstand (MPa)', labels = nl_num) +
-    coord_cartesian(xlim = c(0, x_max)) +
-    scale_colour_manual(values = c(kleuren, zwart = 'black'), breaks = names(kleuren), name = legenda) +
-    scale_fill_manual(values = c(kleuren, open = 'white'), guide = 'none') +
-    scale_size_manual(values = c(significant = 4.5, 'niet significant' = 2.6), guide = 'none') +
-    scale_shape_manual(values = c(significant = 21, 'niet significant' = 21), drop = FALSE,
-                       name = 'Toets 2 (oost tegen west binnen de klasse)',
-                       labels = c(significant = 'gevuld, zwarte rand: significant (p < 0,05)', 'niet significant' = 'open: niet significant')) +
-    guides(colour = guide_legend(order = 1, override.aes = list(shape = NA, linewidth = 1.2)),
-           shape = guide_legend(order = 2, nrow = 2, override.aes = list(colour = c('black', 'grey40'), fill = c('grey40', 'white'), size = c(4.5, 2.6), stroke = 1.2))) +
-    labs(title = titel,
-         subtitle = paste0('Lijnen = gemiddelde per ', klasse, ' (n ≥ 5 sloten per regio); lichtblauw = drooglegging P10–P90 per regio;\n',
-                           'rode stippellijn = kritische draagkracht (0,5 MPa). Twee verschillende toetsen per diepte:\n',
-                           'Toets 1 (sterren rechts in het paneel): verschil tussen ', paste(head(names(kleuren), -1), collapse = ', '),
-                           ' en ', tail(names(kleuren), 1), ' BINNEN de regio\n',
-                           '   (Kruskal-Wallis; *** p < 0,001, ** p < 0,01, * p < 0,05, n.s. niet significant)\n',
-                           'Toets 2 (bolletjes op de lijn): verschil oost tegen west BINNEN één ', klasse, '\n',
-                           '   (Wilcoxon; gevuld bolletje met zwarte rand = p < 0,05, open bolletje = niet significant; zelfde uitkomst in beide panelen)'),
-         caption = onderschrift) +
-    theme_NMI(base_size = 11) + hulplijnen_nmi(as = 'xy') +
-    theme(legend.position = 'bottom', legend.box = 'vertical', legend.spacing.y = unit(0, 'cm'), legend.title = element_text(size = 9.5), legend.text = element_text(size = 9.5),
-          plot.subtitle = element_text(size = 8.5, lineheight = 1.1),
-          panel.grid.minor = element_blank(),
-          strip.text = element_text(face = 'bold'), panel.border = element_rect(colour = 'grey60', fill = NA))
-  toetsen <- merge(kw_rt[, .(regio, sectie, diepte, p_klassen = p)],
-                   unique(wx_ow[, .(trofie, sectie, diepte, p_oost_west = p_ow)]),
-                   by = c('sectie', 'diepte'), all = TRUE, allow.cartesian = TRUE)
-  list(plot = p, toetsen = toetsen)
-}
-
-drglg_band_regio <- sl[!is.na(trofie) & !is.na(drglg), .(p10 = quantile(drglg, 0.1) * 100, p90 = quantile(drglg, 0.9) * 100), by = regio]
-onderschrift_dk <- function(n, extra = '') {
-  sprintf('Per sloot de meting uit de analyseselectie, 10-cm-dieptebakken (laatste bak 50–80 cm), %d sloten met een gemeten veentype%s', n, extra)
-}
-fig_rw <- figuur_dk_regio(dk, drglg_band_regio, legenda = 'C/N-klasse veen, 25–50 cm (laag = sterker veraard)',
-                          titel = 'Draagkracht over diepte per regio en C/N-klasse van het veen',
-                          onderschrift = onderschrift_dk(n_sloten))
-p_dk_rw <- fig_rw$plot
-message('toets 2, oost tegen west per klasse en diepte (p < 0,05):')
-print(unique(fig_rw$toetsen[!is.na(p_oost_west), .(sectie, diepte, trofie, p_ow = signif(p_oost_west, 2))])[order(sectie, trofie, diepte)])
-controleer_aantallen(merge(dk[, .(SlootID = unique(SlootID))], sl[, .(SlootID, Gebiedsnaam)], by = 'SlootID'),
-                     script_naam, 'draagkracht_diepte_oost_west.png',
-                     subset_reden = 'sloten met typering en minstens één penetrometermeting (oever of perceel)')
-bewaar_figuur(p_dk_rw, paste0(out_dir, 'draagkracht_diepte_oost_west.png'), width = 18, height = 19)
-
-## 4c) C/N-klasse zonder Ca (draagkracht_diepte_cn_oost_west.png) vervallen (3 dec 2026);
-# de klasse-indeling (trofie_cn) staat nog in fig_draagkracht_mineraal.R. ----------
+## 4) draagkracht over diepte: vervallen -----------------------------------------
+# draagkracht_diepte_gemeten_veentype.png en draagkracht_diepte_oost_west.png
+# vervallen (4 dec 2026); draagkracht_diepte_cn_oost_west.png al op 3 dec 2026.
+# Presentatieversie op de ruwe penetrometermetingen: fig_draagkracht_presentatie.R.
 
 ## 5) bodemklasse (klei% en OS%) per gebied, oost en west, beide oeverlagen ---------
 # Zelfde indeling als p_bodemfractie_gebied in gebiedseigenschappen_sloten.R

@@ -4,8 +4,9 @@
 # Drie figuren (groot lettertype, geen oost/west, geen toetsen):
 #  1. draagkracht_cn_oever_presentatie.png   oever, grijze ruwe metingen + lijn per klasse
 #  2. draagkracht_cn_perceel_presentatie.png perceel, idem
-#  3. draagkracht_cn_oever_perceel_presentatie.png oever en perceel samen (lijnen),
-#     zonder ruwe metingen, y-as circa twee keer zo lang als de x-as
+#  3. draagkracht_cn_oever_perceel_presentatie.png oever en perceel als twee facets
+#     (lijnen, zonder ruwe metingen), y-as circa twee keer zo lang als de x-as
+# In alle drie: lichtblauwe band = drooglegging P10-P90 van de sloten in de figuur.
 #
 # Data:
 #  - penetrometer_ruw.rds (data_import_ppr.R): ruwe metingen per cm na de filters
@@ -37,7 +38,8 @@ kritieke_draagkracht <- 0.5  # MPa, beweiding
 pen <- readRDS(paste0(rds_dir, 'penetrometer_ruw.rds'))
 vt <- as.data.table(readRDS(paste0(rds_dir, 'veentypering_sloot.rds')))
 abio <- as.data.table(readRDS(paste0(rds_dir, 'abio_proj.rds')))
-sel <- abio[MeenemenDataAnalyse_totaal == 'ja' & !is.na(SlootID) & !is.na(Gebiedsnaam), .(SlootID, Gebiedsnaam, jaar = as.character(jaar))]
+sel <- abio[MeenemenDataAnalyse_totaal == 'ja' & !is.na(SlootID) & !is.na(Gebiedsnaam),
+            .(SlootID, Gebiedsnaam, jaar = as.character(jaar), drglg = suppressWarnings(as.numeric(drglg)))]
 stopifnot(!anyDuplicated(sel$SlootID))
 
 grenzen <- quantile(vt[selectie == TRUE & !is.na(cn_klasse), CN_OR_50], c(1 / 3, 2 / 3))  # tertielgrenzen als in fig_veentypering.R
@@ -46,6 +48,9 @@ dk <- merge(pen[sectie %in% c('oever', 'perceel') & Diept <= 80], sel, by = c('S
 dk <- merge(dk, vt[selectie == TRUE & !is.na(cn_klasse), .(SlootID, cn_klasse)], by = 'SlootID')
 dk[, cn_klasse := factor(cn_klasse, levels = c('hoog', 'midden', 'laag'))]
 dk[, sectie := factor(sectie, levels = c('oever', 'perceel'))]
+# Drooglegging (m, selectierij) van de sloten in de figuur: P10-P90 in cm
+drglg_band <- unique(dk[, .(SlootID)])[sel, on = 'SlootID', nomatch = NULL][!is.na(drglg), .(p10 = quantile(drglg, 0.1) * 100, p90 = quantile(drglg, 0.9) * 100, n = .N)]
+message('drooglegging P10-P90: ', round(drglg_band$p10), '-', round(drglg_band$p90), ' cm (n = ', drglg_band$n, ')')
 message('ruwe metingen: ', nrow(dk), ' | sloten: ', uniqueN(dk$SlootID), ' | per klasse: ',
         paste(dk[, uniqueN(SlootID), by = cn_klasse][, paste0(cn_klasse, ' ', V1)], collapse = ', '))
 
@@ -59,7 +64,7 @@ f1 <- function(x) format(round(x, 1), decimal.mark = ',', nsmall = 1)
 caption_basis <- function(d) sprintf(paste0(
   'C/N-klasse van het veen (laag 25–50 cm, C/N = TOC / N-totaal) in drie even grote\n',
   'klassen: laag bij C/N ≤ %s, hoog bij C/N > %s. %d sloten, per sloot de meting uit de\n',
-  'analyseselectie; lijnen = gemiddelde per klasse (n ≥ 5 sloten).'),
+  'analyseselectie; lijnen = gemiddelde per klasse (n ≥ 5 sloten); lichtblauw = drooglegging P10–P90.'),
   f1(grenzen[1]), f1(grenzen[2]), n_sloten(d))
 
 ## 2) figuren ----------------------------------------------------------------
@@ -72,7 +77,8 @@ caption_basis <- function(d) sprintf(paste0(
 figuur_cn <- function(secties, punten = TRUE, base_size = 20) {
   d <- dk[sectie %in% secties]
   g <- gem[sectie %in% secties]
-  p <- ggplot()
+  p <- ggplot() +
+    geom_rect(data = drglg_band, aes(xmin = -Inf, xmax = Inf, ymin = p10, ymax = p90), fill = 'lightblue', alpha = 0.35)
   if (punten) {
     p <- p + geom_point(data = d, aes(x = indringingsweerstand, y = Diept), colour = 'grey70', alpha = 0.25, size = 0.7,
                         position = position_jitter(width = 0, height = 0.4, seed = 1))
@@ -82,12 +88,9 @@ figuur_cn <- function(secties, punten = TRUE, base_size = 20) {
     annotate('label', x = kritieke_draagkracht + 0.02, y = 86,
              label = if (length(secties) > 1) 'kritieke draagkracht\n(0,5 MPa)' else 'kritieke draagkracht (0,5 MPa)',
              colour = 'red', size = base_size / 3.4, hjust = 0, vjust = 0.5, linewidth = 0, fill = 'white', fontface = 'bold', lineheight = 0.85)
+  p <- p + geom_path(data = g, aes(x = gem, y = Diept, colour = cn_klasse), linewidth = 1.8)
   if (length(secties) > 1) {
-    p <- p + geom_path(data = g, aes(x = gem, y = Diept, colour = cn_klasse, linetype = sectie), linewidth = 1.6) +
-      scale_linetype_manual(values = c(oever = 'solid', perceel = '22'), name = NULL,
-                            guide = guide_legend(order = 2, override.aes = list(colour = 'black', linewidth = 1.3)))
-  } else {
-    p <- p + geom_path(data = g, aes(x = gem, y = Diept, colour = cn_klasse), linewidth = 1.8)
+    p <- p + facet_wrap(~ sectie, labeller = labeller(sectie = c(oever = 'Oever', perceel = 'Perceel')))
   }
   p +
     scale_colour_manual(values = kleuren_cn, labels = lab_cn, name = 'C/N-klasse veen (laag = sterker veraard)',
@@ -98,6 +101,7 @@ figuur_cn <- function(secties, punten = TRUE, base_size = 20) {
     labs(title = if (length(secties) > 1) 'Draagkracht oever en perceel' else paste0('Draagkracht ', secties),
          caption = caption_basis(d)) +
     theme_NMI(base_size = base_size) + hulplijnen_nmi(as = 'xy') +
+    (if (length(secties) > 1) theme(strip.text = element_text(face = 'bold', size = base_size), panel.spacing.x = unit(0.8, 'cm')) else theme()) +
     theme(legend.position = 'bottom', legend.box = 'vertical', legend.spacing.y = unit(0, 'cm'), legend.title.position = 'top',
           legend.key.width = unit(1.4, 'cm'),
           legend.title = element_text(size = base_size * 0.85), legend.text = element_text(size = base_size * 0.85),
@@ -115,4 +119,4 @@ controleer_aantallen(dk, script_naam, 'draagkracht_cn_presentatie (oever/perceel
                      subset_reden = 'sloten met C/N-klasse en minstens één penetrometermeting in oever of perceel')
 bewaar_figuur(p_oever, paste0(out_dir, 'draagkracht_cn_oever_presentatie.png'), width = 20, height = 22)
 bewaar_figuur(p_perceel, paste0(out_dir, 'draagkracht_cn_perceel_presentatie.png'), width = 20, height = 22)
-bewaar_figuur(p_samen, paste0(out_dir, 'draagkracht_cn_oever_perceel_presentatie.png'), width = 16, height = 28)
+bewaar_figuur(p_samen, paste0(out_dir, 'draagkracht_cn_oever_perceel_presentatie.png'), width = 24, height = 30)

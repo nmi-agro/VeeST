@@ -182,7 +182,7 @@ message('per verdubbeling veendikte: ', round(100 * (2^b_vd - 1), 1), ' % draagk
 saveRDS(list(tabel = veendikte_model, fits = fits, data = dm[, .(SlootID, Gebiedsnaam, regio, trofie, veendikte_cm, dk_perceel_diep)]),
         paste0(rds_dir, 'veendikte_model.rds'))
 
-## 5) draagkracht over diepte per veendikteklasse, lijnen per C/N-klasse -------
+## 5) veendikteklassen per sloot (figuur draagkracht_diepte_veendikte.png vervallen, 4 dec 2026) ---
 # Zelfde opzet als draagkracht_diepte_oost_west.png (fig_veentypering.R), maar
 # met veendikteklassen als panelen in plaats van regio: veendikte verklaart het
 # regioverschil in draagkracht op diepte (zie het model hierboven: het
@@ -206,77 +206,6 @@ dsel <- merge(dsel, sl[, .(SlootID, Gebiedsnaam, regio, trofie, veendikte_cm)], 
 dsel[, vd_klasse := factor(fcase(veendikte_cm < 120, vd_niveaus[1], veendikte_cm < 300, vd_niveaus[2],
                                  default = vd_niveaus[3]), levels = vd_niveaus)]
 message('veendikteklasse x regio (selectie):'); print(dsel[, .N, keyby = .(vd_klasse, regio)])
-dkv <- melt(dsel[!is.na(trofie)], id.vars = c('SlootID', 'Gebiedsnaam', 'regio', 'trofie', 'veendikte_cm', 'vd_klasse', 'drglg'),
-            measure.vars = kol_dk, variable.name = 'kolom', value.name = 'weerstand')[!is.na(weerstand)]
-dkv[, sectie := factor(sub('_.*', '', kolom), c('oever', 'perceel'), c('Oever', 'Perceel'))]
-dkv[, diepte := bak_mid[match(sub('^[a-z]+_', '', kolom), bakken)]]
-
-gem_vt <- dkv[, .(gem = mean(weerstand), n = .N), by = .(vd_klasse, trofie, sectie, diepte)][n >= 5]
-kw_vt <- dkv[, .(p = if (uniqueN(trofie) >= 2L && min(table(trofie)) >= 5) kruskal.test(weerstand, trofie)$p.value else NA_real_),
-             by = .(vd_klasse, sectie, diepte)][, lab := ster(p)]
-kw_vd <- dkv[, .(p_vd = if (uniqueN(vd_klasse) >= 2L) kruskal.test(weerstand, vd_klasse)$p.value else NA_real_),
-             by = .(trofie, sectie, diepte)]
-gem_vt <- merge(gem_vt, kw_vd, by = c('trofie', 'sectie', 'diepte'), all.x = TRUE)
-gem_vt[, toets2 := factor(fifelse(!is.na(p_vd) & p_vd < 0.05, 'significant', 'niet significant'), levels = c('significant', 'niet significant'))]
-gem_vt[, rand_pt := fifelse(toets2 == 'significant', 'zwart', as.character(trofie))]
-gem_vt[, vul_pt := fifelse(toets2 == 'significant', as.character(trofie), 'open')]
-message('toets 2, verschil tussen veendikteklassen per C/N-klasse en diepte:')
-print(unique(gem_vt[, .(sectie, diepte, trofie, p_vd = signif(p_vd, 2))])[order(sectie, trofie, diepte)])
-message('zonder onderscheid in C/N-klasse (gemiddelde per klasse < 120 / 120-300 / >= 300 cm):')
-print(dkv[, .(p = signif(kruskal.test(weerstand, vd_klasse)$p.value, 2),
-              gem = paste(round(tapply(weerstand, vd_klasse, mean), 2), collapse = ' / ')), by = .(sectie, diepte)][order(sectie, diepte)])
-
-n_klasse <- unique(dkv[, .(SlootID, vd_klasse)])[, .N, keyby = vd_klasse]
-lab_vd <- setNames(sprintf('Veendikte %s (n = %d sloten)', n_klasse$vd_klasse, n_klasse$N), as.character(n_klasse$vd_klasse))
-drglg_band_vd <- dsel[!is.na(trofie) & !is.na(drglg), .(p10 = quantile(drglg, 0.1) * 100, p90 = quantile(drglg, 0.9) * 100), by = vd_klasse]
-x_max_vd <- as.numeric(quantile(dkv$weerstand, 0.98))
-n_vd <- dkv[, uniqueN(SlootID)]
-regio_per_klasse <- unique(dkv[, .(SlootID, vd_klasse, regio)])[, .N, keyby = .(vd_klasse, regio)][
-  , .(tekst = paste(paste(regio, N), collapse = ', ')), keyby = vd_klasse]
-bijschrift_vd <- paste0(
-  sprintf('Per sloot de meting uit de analyseselectie, 10-cm-dieptebakken (laatste bak 50–80 cm); %d sloten met een gemeten veentype.\n', n_vd),
-  sprintf('Veendikte: veendiktekaart RWS/NOBV, mediaan binnen %d m rond het slootstartpunt.\nKlassen overlappen met de regio: ', buffer_m),
-  paste(sprintf('%s: %s', regio_per_klasse$vd_klasse, regio_per_klasse$tekst), collapse = '; '), '.')
-
-p_dk_vd <- ggplot() +
-  geom_rect(data = drglg_band_vd, aes(xmin = -Inf, xmax = Inf, ymin = p10, ymax = p90), fill = 'lightblue', alpha = 0.3) +
-  geom_point(data = dkv, aes(x = weerstand, y = diepte), colour = 'grey75', alpha = 0.5, size = 0.8,
-             position = position_jitter(width = 0, height = 2, seed = 1)) +
-  geom_path(data = gem_vt, aes(x = gem, y = diepte, colour = trofie), linewidth = 1) +
-  geom_point(data = gem_vt, aes(x = gem, y = diepte, colour = rand_pt, fill = vul_pt, shape = toets2, size = toets2), stroke = 1.2) +
-  geom_vline(xintercept = 0.5, colour = 'red', linetype = 'dotted', linewidth = 0.8) +
-  geom_text(data = kw_vt, aes(x = x_max_vd, y = diepte, label = lab), hjust = 1, size = 3, colour = 'grey30') +
-  facet_grid(sectie ~ vd_klasse, labeller = labeller(vd_klasse = lab_vd)) +
-  scale_y_reverse(name = 'Diepte (cm)', breaks = seq(0, 80, 20), limits = c(80, 0)) +
-  scale_x_continuous(name = 'Indringingsweerstand (MPa)', labels = nl_num) +
-  coord_cartesian(xlim = c(0, x_max_vd)) +
-  scale_colour_manual(values = c(kleuren_trofie, zwart = 'black'), breaks = names(kleuren_trofie),
-                      name = 'C/N-klasse veen (25–50 cm)') +
-  scale_fill_manual(values = c(kleuren_trofie, open = 'white'), guide = 'none') +
-  scale_size_manual(values = c(significant = 4.5, 'niet significant' = 2.6), guide = 'none') +
-  scale_shape_manual(values = c(significant = 21, 'niet significant' = 21), drop = FALSE,
-                     name = 'Toets 2 (verschil tussen veendikteklassen binnen de C/N-klasse)',
-                     labels = c(significant = 'gevuld, zwarte rand: significant (p < 0,05)', 'niet significant' = 'open: niet significant')) +
-  guides(colour = guide_legend(order = 1, override.aes = list(shape = NA, linewidth = 1.2)),
-         shape = guide_legend(order = 2, nrow = 2, override.aes = list(colour = c('black', 'grey40'), fill = c('grey40', 'white'), size = c(4.5, 2.6), stroke = 1.2))) +
-  labs(title = 'Draagkracht over diepte per veendikte en C/N-klasse van het veen',
-       subtitle = paste0('Lijnen = gemiddelde per C/N-klasse (n ≥ 5 sloten); lichtblauw = drooglegging P10–P90 per veendikteklasse;\n',
-                         'rode stippellijn = kritische draagkracht (0,5 MPa). Twee verschillende toetsen per diepte:\n',
-                         'Toets 1 (sterren rechts in het paneel): verschil tussen C/N hoog, midden en laag BINNEN de veendikteklasse\n',
-                         '   (Kruskal-Wallis; *** p < 0,001, ** p < 0,01, * p < 0,05, n.s. niet significant)\n',
-                         'Toets 2 (bolletjes op de lijn): verschil tussen de drie veendikteklassen BINNEN één C/N-klasse\n',
-                         '   (Kruskal-Wallis; gevuld bolletje met zwarte rand = p < 0,05, open bolletje = niet significant; zelfde uitkomst in alle panelen)'),
-       caption = bijschrift_vd) +
-  theme_NMI(base_size = 11) + hulplijnen_nmi() +
-  theme(legend.position = 'bottom', legend.box = 'vertical', legend.spacing.y = unit(0, 'cm'),
-        legend.title = element_text(size = 9.5), legend.text = element_text(size = 9.5),
-        plot.subtitle = element_text(size = 8.5, lineheight = 1.1),
-        plot.caption = element_text(hjust = 0, size = 8), plot.caption.position = 'plot',
-        panel.grid.major.x = element_line(colour = 'grey85', linewidth = 0.3),
-        strip.text = element_text(face = 'bold'), panel.border = element_rect(colour = 'grey60', fill = NA))
-controleer_aantallen(unique(dkv[, .(SlootID, Gebiedsnaam)]), script_naam, 'draagkracht_diepte_veendikte.png',
-                     subset_reden = 'sloten met typering en minstens één penetrometermeting (oever of perceel)')
-bewaar_figuur(p_dk_vd, paste0(out_dir, 'draagkracht_diepte_veendikte.png'), width = 24, height = 19)
 
 ## 6) redox per veendikteklasse en C/N-klasse -----------------------------------
 # Redox omgerekend naar pH 7 (slib_redox_pH7, water_redox_pH7 in abio_proj), per

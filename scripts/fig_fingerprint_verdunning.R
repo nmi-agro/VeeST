@@ -147,7 +147,7 @@ plot_verdunning <- function(sel, bestand, verhouding = FALSE) {
     if (!is.null(s$ref)) g <- g + geom_hline(yintercept = s$ref, colour = palette_nmi()[['nmi_dgrey']],
                                              linetype = 'dashed', linewidth = 0.4)
     g <- g +
-      geom_boxplot(outlier.size = 0.5, outlier.alpha = 0.4, width = 0.7) +
+      geom_boxplot(outlier.size = 0.5, outlier.alpha = 0.4, width = 0.7, median.colour = 'white', median.linewidth = 0.9) +
       geom_text(data = tt, aes(x = laag, y = y, label = lab), inherit.aes = FALSE, size = 2.6) +
       facet_wrap(~ kop) +
       scale_fill_manual(values = kleuren_regio, name = NULL, labels = legenda, drop = FALSE) +
@@ -197,7 +197,7 @@ plot_verdunning <- function(sel, bestand, verhouding = FALSE) {
       q_v <- quantile(dd$waarde, c(0.01, 0.99)); y_top <- max(q_v[2], 1) * 2.2
       g <- ggplot(dd, aes(x = laag, y = waarde, fill = regio)) +
         geom_hline(yintercept = 1, colour = palette_nmi()[['nmi_dgrey']], linetype = 'dashed', linewidth = 0.4) +
-        geom_boxplot(outlier.size = 0.5, outlier.alpha = 0.4, width = 0.7) +
+        geom_boxplot(outlier.size = 0.5, outlier.alpha = 0.4, width = 0.7, median.colour = 'white', median.linewidth = 0.9) +
         geom_text(data = tt, aes(x = 1.5, y = y_top, label = txt), inherit.aes = FALSE, size = 2.3, vjust = 1, lineheight = 0.9) +
         facet_wrap(~ kop) +
         scale_fill_manual(values = kleuren_regio, name = NULL, labels = legenda, drop = FALSE) +

@@ -553,8 +553,13 @@ bepaal_regio <- function(gebied) {
   regio_lookup$regio[match(gebied, regio_lookup$Gebiedsnaam)]
 }
 
-#' Vaste kleuren voor de regio's (NMI-palet: nmi_blue en nmi_orange)
-kleuren_regio <- c("West" = "#3333CC", "Noordoost" = "#FF6600")
+#' Vaste kleuren voor de regio's (NMI-palet: nmi_dgreen en nmi_orange; donkergroen
+#' en oranje verschillen ook in helderheid en blijven zo voor kleurenblinden uit
+#' elkaar; het felle nmi_blue is op 4 dec 2026 vervangen)
+kleuren_regio <- c("West" = "#3B6B20", "Noordoost" = "#FF6600")
+# Boxplots met deze vulling: mediaanlijn wit en iets dikker
+# (geom_boxplot(median.colour = 'white', median.linewidth = 0.9)), anders valt
+# de mediaan weg tegen het donkergroen.
 
 #' Labels met aantallen per regio, bijvoorbeeld "West (n = 150)"
 #'
