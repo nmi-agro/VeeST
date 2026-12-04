@@ -557,9 +557,9 @@ bepaal_regio <- function(gebied) {
 #' en oranje verschillen ook in helderheid en blijven zo voor kleurenblinden uit
 #' elkaar; het felle nmi_blue is op 4 dec 2026 vervangen)
 kleuren_regio <- c("West" = "#3B6B20", "Noordoost" = "#FF6600")
-# Boxplots met deze vulling: mediaanlijn wit en iets dikker
-# (geom_boxplot(median.colour = 'white', median.linewidth = 0.9)), anders valt
-# de mediaan weg tegen het donkergroen.
+# Boxplots met deze vulling: mediaanlijn zwart en iets dikker
+# (geom_boxplot(median.colour = 'black', median.linewidth = 0.8)); wit was
+# geprobeerd (4 dec 2026) maar oogde niet mooi.
 
 #' Labels met aantallen per regio, bijvoorbeeld "West (n = 150)"
 #'
