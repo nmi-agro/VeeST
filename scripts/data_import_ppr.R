@@ -652,6 +652,12 @@ flag_keys <- flag_keys[is.na(n_oever_trajecten) | !(sectie == "oever" & n_oever_
 
 penmerge <- penmerge[!flag_keys, on = .(SlootID, sectie, jaar)]
 
+# Ruwe metingen per cm (na de filters hierboven) voor figuren op de ruwe data,
+# zoals de presentatiefiguren in fig_draagkracht_presentatie.R
+saveRDS(penmerge[!is.na(Diept) & !is.na(indringingsweerstand) & !is.na(SlootID),
+                 .(SlootID, jaar, sectie, oever, dist_id, Diept, indringingsweerstand)],
+        paste0(workspace, 'output/rapport/penetrometer_ruw.rds'))
+
 # reshape data wide for matching with abiotic data
 # fill = NA: een sectie/dieptebak zonder metingen is onbekend, niet 0 MPa
 # (met fill = FALSE werd dat 0, waardoor o.a. indringingsweerstand_min en
