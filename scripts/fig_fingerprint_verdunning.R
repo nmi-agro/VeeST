@@ -189,17 +189,26 @@ xrf <- function(kol, eenheid = 'g/kg', label = kol, vormen = c('dm', 'min')) {
 }
 alle3 <- c('dm', 'min', 'os')
 
-# Alleen verdunning_fe_p_fe_s.png staat in het eindrapport (E.22); de figuren
+# Alleen verdunning_fe_p_fe_s.png (E.22) en fe_p_s_totaal.png (E.7) staan in het eindrapport; de figuren
 # verdunning_minerale_delen, _ca_mg_fe_s, _metalen, _fosfor en _stikstof zijn
 # vervallen (3 dec 2026).
 selecties <- list(
+  # Fe, P en S totaal (XRF) zoals gemeten, west en noordoost naast elkaar (E.7; 4 dec 2026,
+  # voorheen in fig_fe_p_s_oever_slib.R met gepaarde toets oever tegen slib)
+  fe_p_s_totaal = list(
+    Fe = xrf('Fe2O3', label = 'Fe', vormen = 'gem'), P = xrf('P2O5', label = 'P', vormen = 'gem'),
+    S = xrf('SO3', label = 'S', vormen = 'gem')),
   # verhoudingen (mol/mol), zoals gemeten, met referentielijnen
   verdunning_fe_p_fe_s = list(
-    feP_pw = list(stam = 'feP', label = 'Fe/P poriewater (mol/mol)', vormen = 'gem', lagen = 'PW', ref = c(1, 3)),
+    # Fe/P: opgelost in het poriewater van het slib naast het CaCl2-extract van slib en oever (4 dec 2026)
+    feP = list(label = 'Fe/P (mol/mol)', vormen = 'gem', ref = c(1, 3),
+               bron = list(opgelost = list(stam = 'feP', lagen = 'PW'),
+                           CaCl2 = list(stam = 'feP_CC', lagen = c('SB', 'OR_25', 'OR_50')))),
     feP_xrf = list(stam = 'feP_XRF', label = 'Fe/P totaal, XRF (mol/mol)', vormen = 'gem', ref = c(1, 3)),
     feS_tot = list(label = 'Fe/S totaal (mol/mol)', vormen = 'gem', ref = 1,
                    bron = list(destructie = list(stam = 'feS_DEST', lagen = 'SB'),
-                               XRF = list(stam = 'feS_XRF', lagen = c('SB', 'OR_25', 'OR_50')))))
+                               XRF = list(stam = 'feS_XRF', lagen = c('SB', 'OR_25', 'OR_50')))),
+    PAL = list(stam = 'P-AL mg p2o5/100g', label = 'P-AL (mg P2O5/100 g)', vormen = 'gem'))
 )
 
 for (nm in names(selecties)) {

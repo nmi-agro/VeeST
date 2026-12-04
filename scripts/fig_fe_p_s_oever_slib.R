@@ -3,10 +3,8 @@
 # en om de lage Fe/P in het poriewater (west) te verklaren.
 #
 # Figuren (map fingerprints):
-# - fe_p_s_oever_slib.png: Fe/S totaal (XRF), Fe/P poriewater slib en CaCl2
-#   (slib en oever), P-AL.
-# - fe_p_s_totaal.png: Fe, P en S totaal (XRF).
-#   van het slib.
+# - minerale_delen_per_kg_mineraal.png: Si, Al, Ti, Ga, Mg per kg minerale delen.
+# (fe_p_s_oever_slib.png vervallen en fe_p_s_totaal.png verhuisd naar fig_fingerprint_verdunning.R, 4 dec 2026.)
 #
 # Opzet figuren met lagen (slib, oever 0-25, oever 25-50 cm):
 # - Eén rij per parameter met een eigen y-as; west en noordoost als aparte
@@ -191,23 +189,9 @@ figuur_lagen <- function(params, bestand, extra = '', hoogte_rij = 6.7, zoom = F
 
 # Figuren ----------------------------------------------------------------------
 toetsen <- rbind(
-  figuur_lagen(list(
-    feS_XRF = list(stam = 'feS_XRF', lagen = drie, label = 'Fe/S totaal, XRF (mol/mol)', ref = 1),
-    # Fe/P: poriewater (alleen slib) naast CaCl2-extract (slib en oever)
-    feP     = list(stam = c(PW = 'feP', SB = 'feP_CC', OR_25 = 'feP_CC', OR_50 = 'feP_CC'),
-                   lagen = c('PW', drie), label = 'Fe/P (mol/mol)', ref = c(1, 3), scheiding = 1.5,
-                   laaglabels = c(PW = 'slib\nporiewater', SB = 'slib\nCaCl2',
-                                  OR_25 = 'oever 0–25\nCaCl2', OR_50 = 'oever 25–50\nCaCl2')),
-    PAL     = list(stam = 'P-AL mg p2o5/100g', lagen = drie, label = 'P-AL (mg P2O5/100 g)')),
-    'fe_p_s_oever_slib.png',
-    extra = paste0('\nFe/P: poriewater is alleen in het slib gemeten; het CaCl2-extract in slib en oever.',
-                   '\nSterren bij de oever vergelijken CaCl2 in de oever met CaCl2 in het slib.')),
-  figuur_lagen(list(
-    Fe_XRF = list(stam = 'Fe2O3_xrf_g/kg', lagen = drie, label = 'Fe totaal, XRF (g/kg)'),
-    P_XRF  = list(stam = 'P2O5_xrf_g/kg', lagen = drie, label = 'P totaal, XRF (g/kg)'),
-    S_XRF  = list(stam = 'SO3_xrf_g/kg', lagen = drie, label = 'S totaal, XRF (g/kg)')),
-    'fe_p_s_totaal.png'),
-  # poriewater_fe_p_s.png en minerale_delen_droge_stof.png vervallen (niet in het eindrapport, 3 dec 2026)
+  # fe_p_s_oever_slib.png (Fe/S, Fe/P en P-AL per laag) vervallen op 4 dec 2026; Fe/P en P-AL
+  # staan nu in verdunning_fe_p_fe_s.png (scripts/fig_fingerprint_verdunning.R).
+  # fe_p_s_totaal.png staat sinds 4 dec 2026 in scripts/fig_fingerprint_verdunning.R (west en noordoost in één paneel).
   figuur_lagen(setNames(lapply(names(mineraal), function(el) {
     e <- if (el == 'Ga') 'mg/kg min.' else 'g/kg min.'
     list(stam = paste0(el, '_min'), lagen = drie, label = paste0(el, ' (', e, ')'))
