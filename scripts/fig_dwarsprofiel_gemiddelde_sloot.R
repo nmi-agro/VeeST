@@ -203,9 +203,13 @@ y_min <- min(p$y_vast, na.rm = TRUE) - 0.1
 # waterpunten tussen de twee waterlijnen (een enkel waterpunt ligt net buiten de waterlijn)
 wtr <- p[sectie == 'water' & x >= 0 & x <= watbte]
 wtr[, y_top := pmin(y_top, 0)]
-arm <- data.table(x = unname(x_arm), oever = names(x_arm))
+# labels met waterdiepte en slibdikte: op een armlengte uit beide kanten en in het midden
+arm <- data.table(x = c(unname(x_arm), x_mid), plek = c(names(x_arm), 'midden'))
 arm[, `:=`(y_top = approx(wtr$x, wtr$y_top, x, rule = 2)$y, y_vast = approx(wtr$x, wtr$y_vast, x, rule = 2)$y)]
 arm[, label := sprintf('water %s m\nslib %s m', nl(-y_top, 2), nl(y_top - y_vast, 2))]
+# x-as van de figuur: 0 in het midden van de sloot (negatief = linkeroever)
+for (dt in list(p, wtr, arm)) dt[, x := x - x_mid]
+oh[, `:=`(x0 = x0 - x_mid, x1 = x1 - x_mid)]
 base_size <- 18
 
 fig <- ggplot(p, aes(x = x)) +
@@ -220,13 +224,15 @@ fig <- ggplot(p, aes(x = x)) +
   geom_segment(data = oh, aes(x = ifelse(zijde < 0, x0, x1), xend = ifelse(zijde < 0, x0, x1), y = -hoogte_onderholling, yend = 0), colour = 'grey20', linewidth = 0.6, inherit.aes = FALSE) +
   geom_text(data = oh, aes(x = ifelse(zijde < 0, x0 - 0.06, x1 + 0.06), y = -hoogte_onderholling / 2, hjust = ifelse(zijde < 0, 1, 0),
                            label = sprintf('onderholling\n%s cm', nl(h, 0))), size = base_size / 5, lineheight = 0.85, colour = nmi[['nmi_dgrey']], inherit.aes = FALSE) +
-  geom_segment(data = data.table(x = min(c(0, oh$x0)), xend = max(c(watbte, oh$x1))), aes(x = x, xend = xend, y = 0, yend = 0), colour = nmi[['nmi_blue']], linewidth = 0.8) +
+  # ruimte voor het onderhollinglabel binnen het paneel
+  geom_blank(data = oh, aes(x = ifelse(zijde < 0, x0 - 0.9, x1 + 0.9)), inherit.aes = FALSE) +
+  geom_segment(data = data.table(x = min(c(-x_mid, oh$x0)), xend = max(c(x_mid, oh$x1))), aes(x = x, xend = xend, y = 0, yend = 0), colour = nmi[['nmi_blue']], linewidth = 0.8) +
   geom_point(data = p[gepeild == TRUE], aes(y = y_vast), colour = nmi[['nmi_brown']], size = 1.6) +
   geom_segment(data = arm, aes(x = x, xend = x, y = 0.04, yend = y_vast), colour = nmi[['nmi_dgrey']], linetype = 'dashed', linewidth = 0.8) +
-  # waterdiepte en slibdikte op een armlengte uit de kant, boven het wateroppervlak
+  # waterdiepte en slibdikte op een armlengte uit de kant en in het midden, boven het wateroppervlak
   geom_text(data = arm, aes(y = 0.06, label = label), size = base_size / 4, vjust = 0, lineheight = 0.9, colour = nmi[['nmi_dgrey']]) +
   scale_fill_manual(values = kleuren_profiel, breaks = names(kleuren_profiel), name = NULL) +
-  scale_x_continuous(name = 'Afstand tot de waterlijn (m)', breaks = scales::breaks_width(1), labels = scales::label_number(decimal.mark = ',')) +
+  scale_x_continuous(name = 'Afstand tot het midden van de sloot (m)', breaks = scales::breaks_width(1), labels = scales::label_number(decimal.mark = ',')) +
   scale_y_continuous(name = 'Hoogte t.o.v. het waterpeil (m)', labels = scales::label_number(decimal.mark = ',', accuracy = 0.1)) +
   coord_fixed(ratio = 2, expand = TRUE) +
   labs(title = titel,
@@ -236,7 +242,7 @@ doorzicht %s m, onderholling %s cm',
                           nl(watbte, 1), nl(max(w$wtd_corr, na.rm = TRUE), 2), nl(max(w$slib_corr, na.rm = TRUE), 2), nl(sloot$doorzicht2_mid_m, 2),
                           nl(sloot$holleoever, 0)),
        caption = paste0(bijschrift_selectie, '\n',
-                        'Stippellijnen: een armlengte (', nl(armlengte, 1), ' m) uit de kant. Bruine punten: slibpeilingen; de slibdikte van waterpunten zonder\n',
+                        'Stippellijnen: een armlengte (', nl(armlengte, 1), ' m) uit de kant en het midden. Bruine punten: slibpeilingen; de slibdikte van waterpunten zonder\n',
                         'peiling (langs de oever) is geïnterpoleerd tussen de peilingen en de waterlijn. Onderholling: diepte uit het veldformulier,\n',
                         'hoogte niet gemeten (getekend als ', nl(hoogte_onderholling, 2), ' m). Verticaal 2x overdreven.')) +
   theme_NMI(base_size = base_size) +
