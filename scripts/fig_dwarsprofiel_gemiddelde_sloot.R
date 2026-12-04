@@ -4,7 +4,8 @@
 # Meest gemiddelde sloot: van de WP1-analyseselectie (abio_proj.rds,
 # MeenemenDataAnalyse_totaal == 'ja') de sloot met de kleinste gestandaardiseerde
 # afstand tot de mediaan van waterbreedte (watbte), maximale waterdiepte
-# (max_wtd), maximale slibdikte (max_slib) en doorzicht (doorzicht2_mid_m):
+# (max_wtd), maximale slibdikte (max_slib), doorzicht (doorzicht2_mid_m) en
+# onderholling van de oever (holleoever, cm; gemiddelde van de veldmetingen):
 #   afstand = sqrt(som over de maten van ((x - mediaan) / IQR)^2)
 # Ter controle wordt dezelfde rangorde ook met de taludhoeken boven en onder
 # water (tldk_oevrwtr_perc, tldk_wtrwtr_perc) berekend. Alleen sloten met een
@@ -31,7 +32,7 @@
 #  - output/dwarsprofiel_gemiddelde_sloot.csv: kengetallen sloot vs. mediaan en
 #    gemiddelde van de selectie
 #  - output/dwarsprofiel_gemiddelde_sloot_rangorde.csv: de tien meest gemiddelde
-#    sloten (afstand met 4 en met 6 maten)
+#    sloten (afstand met 5 en met 7 maten)
 
 library(data.table)
 library(ggplot2)
@@ -54,7 +55,7 @@ load(paste0(workspace, 'Processed_data_workspace.RData'), envir = e)
 profiel <- as.data.table(e$profiel); rm(e); invisible(gc())
 abio <- as.data.table(readRDS(paste0(rds_dir, 'abio_proj.rds')))
 
-maten_kern <- c('watbte', 'max_wtd', 'max_slib', 'doorzicht2_mid_m')
+maten_kern <- c('watbte', 'max_wtd', 'max_slib', 'doorzicht2_mid_m', 'holleoever')
 maten_talud <- c('tldk_oevrwtr_perc', 'tldk_wtrwtr_perc')
 sel <- abio[MeenemenDataAnalyse_totaal == 'ja' & !is.na(SlootID) & !is.na(Gebiedsnaam),
             c('SlootID', 'Gebiedsnaam', 'jaar', maten_kern, maten_talud, 'tldk_oevrwtr_graden', 'tldk_wtrwtr_graden', 'drglg'), with = FALSE]
@@ -80,19 +81,19 @@ afstand_tot_mediaan <- function(d, maten) {
   })
   sqrt(rowSums(z^2))
 }
-sel[, afstand_4 := afstand_tot_mediaan(sel, maten_kern)]
-sel[, afstand_6 := afstand_tot_mediaan(sel, c(maten_kern, maten_talud))]
-kand <- sel[!is.na(ID) & is.finite(afstand_4)]
-setorder(kand, afstand_4)
-kand[, rang_4 := seq_len(.N)]
-kand[, rang_6 := frank(afstand_6, na.last = TRUE)]
-rangorde <- kand[rang_4 <= 10 | rang_6 <= 10, c('SlootID', 'Gebiedsnaam', 'regio', 'jaar', 'rang_4', 'afstand_4', 'rang_6', 'afstand_6', maten_kern, maten_talud), with = FALSE][order(rang_4)]
+sel[, afstand_5 := afstand_tot_mediaan(sel, maten_kern)]
+sel[, afstand_7 := afstand_tot_mediaan(sel, c(maten_kern, maten_talud))]
+kand <- sel[!is.na(ID) & is.finite(afstand_5)]
+setorder(kand, afstand_5)
+kand[, rang_5 := seq_len(.N)]
+kand[, rang_7 := frank(afstand_7, na.last = TRUE)]
+rangorde <- kand[rang_5 <= 10 | rang_7 <= 10, c('SlootID', 'Gebiedsnaam', 'regio', 'jaar', 'rang_5', 'afstand_5', 'rang_7', 'afstand_7', maten_kern, maten_talud), with = FALSE][order(rang_5)]
 print(rangorde, digits = 3)
 fwrite(rangorde, 'output/dwarsprofiel_gemiddelde_sloot_rangorde.csv', sep = ';', dec = ',')
 
 sloot <- kand[1]
-message(sprintf('Meest gemiddelde sloot: %s (%s, %s, %d); rang met taludhoeken erbij: %d (nummer 1 met 6 maten: %s)',
-                sloot$SlootID, sloot$Gebiedsnaam, sloot$regio, sloot$jaar, sloot$rang_6, kand[rang_6 == 1, SlootID]))
+message(sprintf('Meest gemiddelde sloot (5 maten): %s (%s, %s, %d); rang met taludhoeken erbij: %d (nummer 1 met 7 maten: %s)',
+                sloot$SlootID, sloot$Gebiedsnaam, sloot$regio, sloot$jaar, sloot$rang_7, kand[rang_7 == 1, SlootID]))
 
 ## 3) profiel met correctie van de slibdikte ------------------------------
 p <- profiel[ID == sloot$ID & sectie %in% c('oever', 'water')][order(dist)]
@@ -136,13 +137,13 @@ kengetallen <- data.table(
            'slibdikte maximaal (m)', 'slibdikte midden (m)',
            sprintf('slibdikte op %s m uit de kant, gemiddeld (m)', nl(armlengte, 1)),
            sprintf('diepte tot vaste bodem op %s m uit de kant, gemiddeld (m)', nl(armlengte, 1)),
-           'doorzicht (m)', 'taludhoek boven water (%)', 'taludhoek boven water (graden)',
+           'doorzicht (m)', 'onderholling (cm)', 'taludhoek boven water (%)', 'taludhoek boven water (graden)',
            'taludhoek onder water (%)', 'taludhoek onder water (graden)', 'drooglegging (m)'),
   sloot = c(watbte, max(w$wtd_corr, na.rm = TRUE), op('wtd_corr', x_mid),
             op('wtd_corr', x_arm[['links']]), op('wtd_corr', x_arm[['rechts']]), mean(op('wtd_corr', x_arm)),
             max(w$slib_corr, na.rm = TRUE), op('slib_corr', x_mid), mean(op('slib_corr', x_arm)),
             mean(op('wtd_corr', x_arm) + op('slib_corr', x_arm)),
-            sloot$doorzicht2_mid_m, sloot$tldk_oevrwtr_perc, sloot$tldk_oevrwtr_graden,
+            sloot$doorzicht2_mid_m, sloot$holleoever, sloot$tldk_oevrwtr_perc, sloot$tldk_oevrwtr_graden,
             sloot$tldk_wtrwtr_perc, sloot$tldk_wtrwtr_graden, sloot$drglg)
 )
 # referentie: mediaan en gemiddelde van de selectie voor de maten die daar per sloot in staan
@@ -151,6 +152,7 @@ ref <- rbind(
   sel[, .(maat = 'waterdiepte maximaal (m)', mediaan = median(max_wtd, na.rm = TRUE), gemiddelde = mean(max_wtd, na.rm = TRUE))],
   sel[, .(maat = 'slibdikte maximaal (m)', mediaan = median(max_slib, na.rm = TRUE), gemiddelde = mean(max_slib, na.rm = TRUE))],
   sel[, .(maat = 'doorzicht (m)', mediaan = median(doorzicht2_mid_m, na.rm = TRUE), gemiddelde = mean(doorzicht2_mid_m, na.rm = TRUE))],
+  sel[, .(maat = 'onderholling (cm)', mediaan = median(holleoever, na.rm = TRUE), gemiddelde = mean(holleoever, na.rm = TRUE))],
   sel[, .(maat = 'taludhoek boven water (%)', mediaan = median(tldk_oevrwtr_perc, na.rm = TRUE), gemiddelde = mean(tldk_oevrwtr_perc, na.rm = TRUE))],
   sel[, .(maat = 'taludhoek boven water (graden)', mediaan = median(tldk_oevrwtr_graden, na.rm = TRUE), gemiddelde = mean(tldk_oevrwtr_graden, na.rm = TRUE))],
   sel[, .(maat = 'taludhoek onder water (%)', mediaan = median(tldk_wtrwtr_perc, na.rm = TRUE), gemiddelde = mean(tldk_wtrwtr_perc, na.rm = TRUE))],
@@ -191,10 +193,12 @@ fig <- ggplot(p, aes(x = x)) +
   scale_y_continuous(name = 'Hoogte t.o.v. het waterpeil (m)', labels = scales::label_number(decimal.mark = ',', accuracy = 0.1)) +
   coord_fixed(ratio = 2, expand = TRUE) +
   labs(title = 'Dwarsprofiel van een gemiddelde sloot',
-       subtitle = sprintf('%s (%s, %d)\nwaterbreedte %s m, waterdiepte max. %s m, slibdikte max. %s m, doorzicht %s m',
+       subtitle = sprintf('%s (%s, %d)\nwaterbreedte %s m, waterdiepte max. %s m, slibdikte max. %s m,
+doorzicht %s m, onderholling %s cm',
                           sloot$SlootID, sloot$Gebiedsnaam, sloot$jaar,
-                          nl(watbte, 1), nl(max(w$wtd_corr, na.rm = TRUE), 2), nl(max(w$slib_corr, na.rm = TRUE), 2), nl(sloot$doorzicht2_mid_m, 2)),
-       caption = paste0('Van ', nrow(sel), ' sloten ligt deze het dichtst bij de mediaan van waterbreedte, waterdiepte, slibdikte en doorzicht.\n',
+                          nl(watbte, 1), nl(max(w$wtd_corr, na.rm = TRUE), 2), nl(max(w$slib_corr, na.rm = TRUE), 2), nl(sloot$doorzicht2_mid_m, 2),
+                          nl(sloot$holleoever, 0)),
+       caption = paste0('Van ', nrow(sel), ' sloten ligt deze het dichtst bij de mediaan van waterbreedte, waterdiepte, slibdikte, doorzicht en onderholling.\n',
                         'Stippellijnen: een armlengte (', nl(armlengte, 1), ' m) uit de kant. Bruine punten: slibpeilingen; de slibdikte van waterpunten zonder\n',
                         'peiling (langs de oever) is geïnterpoleerd tussen de peilingen en de waterlijn. Verticaal 2x overdreven.')) +
   theme_NMI(base_size = base_size) +
