@@ -55,6 +55,7 @@ nmi <- NMI.Themes::palette_nmi()
 nl <- function(x, d = 2) ifelse(is.na(x), 'n.b.', formatC(x, format = 'f', digits = d, decimal.mark = ','))
 num <- function(x) suppressWarnings(as.numeric(x))
 armlengte <- 0.8  # m uit de kant (waterlijn)
+hoogte_onderholling <- 0.10  # m; de hoogte van de holte is niet gemeten, alleen de diepte (holleoever, cm)
 
 ## 1) data -------------------------------------------------------------------
 e <- new.env()
@@ -135,6 +136,19 @@ p[stok_op_vaste_bodem == TRUE, slib_corr := pmax(z_top - z, 0)]
 p[, z_vast := z_top - slib_corr]
 p[sectie == 'water', wtd_corr := pmax(wl - z_top, 0)]
 p[, x := dist - d_wl[1]]  # afstand tot de linker waterlijn (negatief = oever)
+watbte <- diff(d_wl)
+# onderholling per oever: holleoever (cm, veldformulier) van de SlootID op die oever
+# (de SlootID staat op de punten van de eigen oever); eerst het meetjaar, anders een ander jaar
+jaar_sloot <- sloot$jaar  # abio heeft zelf een kolom 'sloot', dus niet binnen abio[] naar sloot$ verwijzen
+oh <- rbindlist(lapply(c(-1, 1), function(zijde) {
+  ids <- unique(p[sectie == 'oever' & sign(x - watbte / 2) == zijde & !is.na(SlootID), SlootID])
+  h <- NA_real_
+  if (length(ids)) {
+    h <- num(abio[SlootID %in% ids & jaar == jaar_sloot, holleoever])[1]
+    if (is.na(h)) h <- num(abio[SlootID %in% ids & !is.na(holleoever), holleoever])[1]
+  }
+  data.table(zijde = zijde, h = h, x0 = if (zijde < 0) -h / 100 else watbte, x1 = if (zijde < 0) 0 else watbte + h / 100)
+}))[!is.na(h) & h > 0]
 n_gecorrigeerd <- p[sectie == 'water' & !bekend & !stok_op_vaste_bodem, .N]
 message(sprintf('Waterpunten: %d, gepeild %d, zonder peiling (geinterpoleerd) %d, stok op vaste bodem %d',
                 p[sectie == 'water', .N], sum(p$gepeild), n_gecorrigeerd, sum(p$stok_op_vaste_bodem)))
@@ -142,7 +156,6 @@ message(sprintf('Waterpunten: %d, gepeild %d, zonder peiling (geinterpoleerd) %d
 ## 4) kengetallen -----------------------------------------------------------
 w <- p[sectie == 'water']
 wl_z <- w$wl[1]
-watbte <- diff(d_wl)
 #' Lineair geinterpoleerde waarde op afstand x0 (m) van de linker waterlijn
 op <- function(kolom, x0) approx(w$x, w[[kolom]], x0, rule = 2)$y
 x_arm <- c(links = armlengte, rechts = watbte - armlengte)
@@ -201,7 +214,13 @@ fig <- ggplot(p, aes(x = x)) +
   geom_ribbon(data = wtr, aes(ymin = y_top, ymax = 0, fill = 'water'), alpha = 0.6) +
   geom_line(aes(y = y_top), colour = 'grey20', linewidth = 0.6) +
   geom_line(aes(y = y_vast), colour = nmi[['nmi_brown']], linewidth = 0.6) +
-  geom_segment(data = data.table(x = 0, xend = watbte), aes(x = x, xend = xend, y = 0, yend = 0), colour = nmi[['nmi_blue']], linewidth = 0.8) +
+  # onderholling: holte in de oever net onder de waterlijn, diepte uit de veldmeting
+  geom_rect(data = oh, aes(xmin = x0, xmax = x1, ymin = -hoogte_onderholling, ymax = 0, fill = 'water'), alpha = 0.6, inherit.aes = FALSE) +
+  geom_segment(data = oh, aes(x = x0, xend = x1, y = -hoogte_onderholling, yend = -hoogte_onderholling), colour = 'grey20', linewidth = 0.6, inherit.aes = FALSE) +
+  geom_segment(data = oh, aes(x = ifelse(zijde < 0, x0, x1), xend = ifelse(zijde < 0, x0, x1), y = -hoogte_onderholling, yend = 0), colour = 'grey20', linewidth = 0.6, inherit.aes = FALSE) +
+  geom_text(data = oh, aes(x = ifelse(zijde < 0, x0 - 0.06, x1 + 0.06), y = -hoogte_onderholling / 2, hjust = ifelse(zijde < 0, 1, 0),
+                           label = sprintf('onderholling\n%s cm', nl(h, 0))), size = base_size / 5, lineheight = 0.85, colour = nmi[['nmi_dgrey']], inherit.aes = FALSE) +
+  geom_segment(data = data.table(x = min(c(0, oh$x0)), xend = max(c(watbte, oh$x1))), aes(x = x, xend = xend, y = 0, yend = 0), colour = nmi[['nmi_blue']], linewidth = 0.8) +
   geom_point(data = p[gepeild == TRUE], aes(y = y_vast), colour = nmi[['nmi_brown']], size = 1.6) +
   geom_segment(data = arm, aes(x = x, xend = x, y = 0.04, yend = y_vast), colour = nmi[['nmi_dgrey']], linetype = 'dashed', linewidth = 0.8) +
   # waterdiepte en slibdikte op een armlengte uit de kant, boven het wateroppervlak
@@ -218,7 +237,8 @@ doorzicht %s m, onderholling %s cm',
                           nl(sloot$holleoever, 0)),
        caption = paste0(bijschrift_selectie, '\n',
                         'Stippellijnen: een armlengte (', nl(armlengte, 1), ' m) uit de kant. Bruine punten: slibpeilingen; de slibdikte van waterpunten zonder\n',
-                        'peiling (langs de oever) is geïnterpoleerd tussen de peilingen en de waterlijn. Verticaal 2x overdreven.')) +
+                        'peiling (langs de oever) is geïnterpoleerd tussen de peilingen en de waterlijn. Onderholling: diepte uit het veldformulier,\n',
+                        'hoogte niet gemeten (getekend als ', nl(hoogte_onderholling, 2), ' m). Verticaal 2x overdreven.')) +
   theme_NMI(base_size = base_size) +
   theme(legend.position = 'top', plot.caption = element_text(size = base_size * 0.5, hjust = 0, lineheight = 1.05),
         plot.subtitle = element_text(size = base_size * 0.85))
@@ -243,7 +263,14 @@ for (id in commandArgs(trailingOnly = TRUE)) {
     s <- data.table(SlootID = id, Gebiedsnaam = gebied_naam, jaar = pj$jaar[j], ID = pj$ID[j])
     for (k in kol_abio) s[, (k) := if (nrow(rij)) num(rij[[k]][1]) else NA_real_]
     message(sprintf('Profiel %s %d (ID %s)', id, pj$jaar[j], pj$ID[j]))
-    profiel_sloot(s, paste0('Dwarsprofiel ', id), sprintf('dwarsprofiel_%s_%d.png', id, pj$jaar[j]),
-                  'Opgegeven sloot; zit niet in de vergelijking van de 193 WP1-sloten (mediaan en gemiddelde in de csv zijn van die selectie).')
+    rang <- kand[SlootID == id, rang_5]
+    bijschrift <- if (length(rang)) {
+      sprintf('Sloot uit de WP1-selectie (%d sloten): nummer %d in de rangorde van meest gemiddelde sloot (waterbreedte, waterdiepte, slibdikte, doorzicht, onderholling).', nrow(sel), rang)
+    } else if (id %in% sel$SlootID) {
+      sprintf('Sloot uit de WP1-selectie (%d sloten), zonder rang in de vergelijking (een van de vijf maten ontbreekt).', nrow(sel))
+    } else {
+      sprintf('Sloot buiten de WP1-selectie van %d sloten (mediaan en gemiddelde in de csv zijn van die selectie).', nrow(sel))
+    }
+    profiel_sloot(s, paste0('Dwarsprofiel ', id), sprintf('dwarsprofiel_%s_%d.png', id, pj$jaar[j]), bijschrift)
   }
 }
